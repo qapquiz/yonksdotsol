@@ -12,7 +12,13 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
-      include: ['src/utils/**/*.ts', 'src/stores/**/*.ts', 'src/hooks/**/*.ts'],
+      include: [
+        'src/services/**/*.ts',
+        'src/tokens/**/*.ts',
+        'src/utils/**/*.ts',
+        'src/stores/**/*.ts',
+        'src/hooks/**/*.ts',
+      ],
       exclude: ['src/__tests__/**', '**/*.test.{ts,tsx}', '**/*.d.ts'],
     },
     alias: {

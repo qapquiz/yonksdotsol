@@ -3,8 +3,8 @@
   "scripts": {
     "android": "expo run:android",
     "android:build": "expo prebuild -p android",
-    "build": "tsgo --noEmit && npm run android:build",
-    "ci": "tsgo --noEmit && npm run lint:check && npm run fmt:check && npm run android:build",
+    "build": "tsgo --noEmit && bun run android:build",
+    "ci": "tsgo --noEmit && bun run lint:check && bun run fmt:check && bun run android:build",
     "dev": "expo start --clear --dev-client --reset-cache",
     "doctor": "npx -y expo-doctor@latest",
     "fmt": "oxfmt --write .",
