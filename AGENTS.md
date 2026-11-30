@@ -48,7 +48,7 @@ This file contains build commands and code style guidelines for agentic coding a
 - `bun run test:watch` - Run tests in watch mode
 - `bun run test:coverage` - Run tests with V8 coverage report
 - Test files live in `src/__tests__/` (mirrors `src/` structure)
-- Environment: happy-dom / jsdom; globals enabled via Vitest config
+- Environment: `node` by default. A test file opts into `happy-dom` with a `// @vitest-environment happy-dom` directive on its first line. Globals enabled via Vitest config
 - Setup: `src/__tests__/setup.ts` — mocks React Native core modules
 - Also: manual testing via Expo dev client or simulators
 
@@ -170,7 +170,7 @@ The project uses the legacy `@solana/web3.js` (v1), Anchor (`@coral-xyz/anchor`)
 Polyfills are loaded in this order (do **not** change):
 
 1. `react-native-get-random-values` — must be first
-2. `react-native-quick-crypto` — `install()` for crypto polyfill
+2. `react-native-quick-crypto` — imports the module. Its `install()` runs last, see step 5
 3. `react-native-url-polyfill/auto` — URL/URLSearchParams
 4. `@craftzdog/react-native-buffer` — `global.Buffer = Buffer`
 5. Buffer prototype patches:
