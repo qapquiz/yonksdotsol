@@ -27,12 +27,10 @@ const identity = {
 function RootLayout() {
   const theme = useSettingsStore((s) => s.theme)
 
-  // Sync settings store theme → Uniwind
   useEffect(() => {
     Uniwind.setTheme(theme)
   }, [theme])
 
-  // Keep home-screen widget in sync when app is foregrounded
   useWidgetSync()
 
   return (
@@ -46,5 +44,4 @@ function RootLayout() {
   )
 }
 
-// EAS Observe: measures Time to First Render (TTR) around the root layout
 export default ObserveRoot.wrap(RootLayout)

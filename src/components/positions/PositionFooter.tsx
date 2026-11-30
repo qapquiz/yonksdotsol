@@ -35,7 +35,6 @@ function PositionFooterComponent({
 
   return (
     <View className="border-t border-app-border pt-4 gap-4">
-      {/* Short value → inline label-left / value-right */}
       <View className="flex-row items-center justify-between">
         <Text className="text-app-text-muted text-[10px] font-sans-bold tracking-wider">24H FEES / TVL</Text>
         <Text className="text-app-text text-sm" style={{ fontFamily: pixelFont }}>
@@ -43,7 +42,6 @@ function PositionFooterComponent({
         </Text>
       </View>
 
-      {/* Long dual-token value → full row (label above, value below) */}
       <View>
         <Text className="text-app-text-muted text-[10px] font-sans-bold tracking-wider mb-1">UNREALIZED FEES</Text>
         <Text className="text-app-primary text-sm" style={{ fontFamily: pixelFont }}>

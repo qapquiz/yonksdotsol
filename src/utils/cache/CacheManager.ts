@@ -59,7 +59,6 @@ export class CacheManager {
   }
 
   invalidatePattern(pattern: string): void {
-    // Pending-only keys matter too: the first response may not have arrived yet.
     const keys = new Set([...this.cache.keys(), ...this.pending.keys()])
     for (const key of keys) {
       if (key.includes(pattern)) this.delete(key)
@@ -79,7 +78,6 @@ export class CacheManager {
       return entry.value as T
     }
 
-    // Dedup: reuse in-flight promise if one already exists for this key
     const pending = this.pending.get(key)
     if (pending) {
       return pending as Promise<T>

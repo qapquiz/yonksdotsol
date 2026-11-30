@@ -45,8 +45,6 @@ function PriceChartComponent({ liquidityShape, currentPrice }: PriceChartProps) 
   const pairAddress = liquidityShape?.pairAddress ?? null
   const { data: ohlcv, loading, error, retry } = usePoolOhlcv(pairAddress, timeframe)
 
-  // Chart colors — up candles derive from app-primary (profit), down from
-  // app-negative (loss), per the semantic mapping. Band stays primary-tinted.
   const colors = useMemo(
     () => ({
       candleUp: tokens.primary,
@@ -62,7 +60,6 @@ function PriceChartComponent({ liquidityShape, currentPrice }: PriceChartProps) 
     setContainerWidth(event.nativeEvent.layout.width)
   }, [])
 
-  // Range low/high price — the price endpoints of the Position's bin range.
   const rangeLowPrice = useMemo(() => {
     const bins = liquidityShape?.binDistribution
     return bins && bins.length > 0 ? bins[0].price : null
@@ -106,7 +103,6 @@ function PriceChartComponent({ liquidityShape, currentPrice }: PriceChartProps) 
 
     const yScale = (price: number) => PADDING.top + innerHeight * (1 - (price - domainLo) / domain)
 
-    // Range band — shaded rectangle between Range high price (top) and Range low price (bottom).
     const band =
       rangeLowPrice != null && rangeHighPrice != null ? (
         <>
@@ -138,8 +134,6 @@ function PriceChartComponent({ liquidityShape, currentPrice }: PriceChartProps) 
         </>
       ) : null
 
-    // Candles — wick spans high→low, body spans open→close. Each candle is
-    // centered in its horizontal slot; up (close ≥ open) fills primary, down negative.
     const slot = containerWidth / candles.length
     const bodyWidth = Math.max(1.5, Math.min(slot * CANDLE_BODY_SLOT_RATIO, CANDLE_BODY_MAX_WIDTH))
 
@@ -157,7 +151,6 @@ function PriceChartComponent({ liquidityShape, currentPrice }: PriceChartProps) 
       )
     })
 
-    // Horizontal grid lines.
     const gridLines = [0, 25, 50, 75, 100].map((percent) => {
       const y = PADDING.top + innerHeight - (percent / 100) * innerHeight
       return (

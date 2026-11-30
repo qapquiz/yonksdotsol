@@ -25,7 +25,6 @@ export function useWalletLifecycle(): UseWalletLifecycleResult {
   const { account, accounts, disconnect, signIn } = useMobileWallet()
   const [isConnecting, setIsConnecting] = useState(false)
   const [walletCheckTimedOut, setWalletCheckTimedOut] = useState(false)
-  // Dev mock only: tracks whether the fake wallet is "connected"
   const [mockConnected, setMockConnected] = useState(true)
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -46,7 +45,6 @@ export function useWalletLifecycle(): UseWalletLifecycleResult {
 
   // Once we've seen a valid account, wallet is permanently "ready"
   // so disconnect never causes walletReady to flip back to false
-  // Persist wallet address to MMKV for headless widget access
   useEffect(() => {
     if (account?.address) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -104,7 +102,6 @@ export function useWalletLifecycle(): UseWalletLifecycleResult {
     setMockConnected(false)
   }, [])
 
-  // ── Dev mock mode: toggle a fake wallet to test connected/empty states ──
   if (env.devMock) {
     return {
       walletReady: true,

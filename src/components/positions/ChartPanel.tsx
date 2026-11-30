@@ -16,10 +16,6 @@ interface ChartPanelProps {
  * container). Holds the shared eyebrow title and current-price label; the chart
  * body, axis labels, and legend are passed as children so each chart keeps
  * control of its own contents.
- *
- * Previously this wrapped the chart in a recessed `bg-app-bg/50` panel — that
- * created a box-in-a-box inside the position card. The chart now sits directly
- * on the card, framed by its eyebrow and grid lines instead of a container.
  */
 function ChartPanelComponent({ title, currentPrice, toolbar, children }: ChartPanelProps) {
   return (

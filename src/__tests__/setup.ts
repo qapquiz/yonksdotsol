@@ -32,11 +32,6 @@ vi.mock('@meteora-ag/dlmm', () => ({
 // the real thing and mock it locally where isolation is needed
 // (e.g. positionPipeline.test.ts).
 
-// Polyfill for BigInt in tests
-if (typeof BigInt === 'undefined') {
-  ;(global as any).BigInt = (value: any) => BigInt(value)
-}
-
 // Mock console methods for cleaner test output
 const originalError = console.error
 const originalWarn = console.warn

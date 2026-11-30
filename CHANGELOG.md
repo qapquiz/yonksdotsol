@@ -7,20 +7,119 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [5.2.0] - 2026-10-13
+
+### Added
+
+- Each position card links to its pool on Meteora.
+- `verify-yonks` skill for headless UI checks of the web preview.
+
 ### Changed
 
-- **Price chart: candlesticks** — the in-card price chart renders OHLC
-  candlesticks (wick + body) instead of a close-price polyline. Up candles
-  use `app-primary`, down candles `app-negative`; range band, grid, and
-  axis labels unchanged. Same OHLCV endpoint — open/high/low were already
-  fetched but unused.
-- **Mock OHLCV in dev mode** — `devMock` builds (including the web
-  preview) now synthesize deterministic candles per mock pool
-  (`src/services/mockOhlcv.ts`), so the price chart renders without RPC.
-- **Price chart measuring fix** — the chart's measuring `View` now mounts
-  unconditionally. RN Web never fires `onLayout` for a `View` that gains
-  the prop after mount, which left the chart blank whenever data arrived
-  after first render.
+- Token prices load in one `getAssetBatch` request, on-chain positions are cached for 60s, and per-pool PnL loads in parallel.
+
+### Fixed
+
+- Every network call has a hard 15s deadline on Hermes.
+- Per-mint fallback when the batch token request fails.
+- A failed load shows a retry state instead of a permanent skeleton.
+- Losses keep their minus sign in formatted output.
+
+## [5.1.19] - 2026-09-21
+
+### Changed
+
+- Foreground refresh and a shared portfolio-result handler in `usePositionsPage`.
+
+## [5.1.18] - 2026-09-21
+
+### Added
+
+- Last-updated time under the portfolio summary.
+
+## [5.1.17] - 2026-09-16
+
+### Fixed
+
+- Liquidity graph stays visible on short widgets.
+
+## [5.1.16] - 2026-09-16
+
+### Added
+
+- Price chart timeframe selector.
+- OpenWiki evidence index and a scheduled workflow to regenerate it.
+
+### Changed
+
+- Android CI no longer installs the deprecated SDK tools package.
+
+## [5.1.15] - 2026-09-13
+
+### Fixed
+
+- Reverts the 5.1.14 widget resize. Behaviour matches 5.1.13.
+
+## [5.1.14] - 2026-09-13
+
+### Added
+
+- Positions widget resizes within a fixed 4-column band, with tests for compact and micro content tiers. Reverted in 5.1.15.
+
+## [5.1.13] - 2026-09-12
+
+### Changed
+
+- Config fixes reported by `expo doctor`.
+
+## [5.1.12] - 2026-09-10
+
+### Changed
+
+- Dashed active-bin marker in liquidity charts.
+
+## [5.1.11] - 2026-09-09
+
+### Fixed
+
+- String-valued API uPnL is normalised before display.
+
+## [5.1.10] - 2026-09-09
+
+### Fixed
+
+- uPnL fetching restored on the widget, graph height reduced.
+
+## [5.1.9] - 2026-09-09
+
+### Added
+
+- Position liquidity home-screen widget with wallet-safe sync.
+
+## [5.1.8] - 2026-09-09
+
+### Fixed
+
+- Liquidity shape is downsampled by peak bin per bucket, not by sum.
+
+## [5.1.7] - 2026-09-08
+
+### Added
+
+- Active-bin highlight slides between bins.
+- Silent 60s auto-refresh.
+
+## [5.1.6] - 2026-09-08
+
+### Fixed
+
+- Widget "deposited" is derived as net cost basis, deposits minus withdrawals, not gross deposits.
+
+## [5.1.5] - 2026-09-08
+
+### Changed
+
+- Liquidity bar chart is capped at 100 SVG rects.
 
 ## [5.1.4] - 2026-09-08
 
@@ -38,6 +137,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Shared cache freshness and API pagination rules simplify future data queries.
+- Price chart renders OHLC candlesticks instead of a close-price polyline. Up candles use `app-primary`, down candles `app-negative`.
+- `devMock` builds synthesize deterministic candles per mock pool (`src/services/mockOhlcv.ts`), so the price chart renders without RPC.
+- The chart's measuring `View` mounts unconditionally. RN Web never fires `onLayout` for a `View` that gains the prop after mount.
 - Pipeline tests exercise the real API client with fixture HTTP responses;
   the suite now contains 181 passing tests.
 - Added the [codebase improvement report](docs/wiki/guides/Codebase%20Improvement%20Report%202026-09-08.md)

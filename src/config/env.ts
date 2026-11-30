@@ -1,11 +1,3 @@
-// import { z } from "zod";
-//
-// const envSchema = z.object({
-// 	EXPO_PUBLIC_RPC_URL: z.url(),
-// });
-//
-// const parsed = envSchema.parse(process.env);
-
 import { Platform } from 'react-native'
 
 export const env = {

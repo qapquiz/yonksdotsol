@@ -1,4 +1,4 @@
-import { BackgroundFetchResult, registerTaskAsync, unregisterTaskAsync } from 'expo-background-fetch'
+import { BackgroundFetchResult, registerTaskAsync } from 'expo-background-fetch'
 import { defineTask, isTaskRegisteredAsync } from 'expo-task-manager'
 
 import { env } from '../config/env'
@@ -28,7 +28,6 @@ defineTask(TASK_NAME, async () => {
     if (!wallet.address || !walletIsCurrent()) return BackgroundFetchResult.NoData
     if (result === 'failed') return BackgroundFetchResult.Failed
 
-    // Best-effort out-of-range alerts — never break the task on a notification error
     try {
       if (useSettingsStore.getState().alertsEnabled) {
         const pipeline = createPositionPipeline()
@@ -58,15 +57,8 @@ export async function registerWidgetBackgroundSync(): Promise<void> {
   if (isRegistered) return
 
   await registerTaskAsync(TASK_NAME, {
-    minimumInterval: 1800, // 30 minutes in seconds
+    minimumInterval: 1800,
     stopOnTerminate: false,
     startOnBoot: true,
   })
-}
-
-export async function unregisterWidgetBackgroundSync(): Promise<void> {
-  const isRegistered = await isTaskRegisteredAsync(TASK_NAME)
-  if (!isRegistered) return
-
-  await unregisterTaskAsync(TASK_NAME)
 }

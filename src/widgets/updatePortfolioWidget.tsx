@@ -6,17 +6,13 @@ import { FlexWidget, SvgWidget, TextWidget } from 'react-native-android-widget'
 import { themeTokens } from '../config/theme'
 import { fetchOpenPortfolioSummary } from '../services/dlmmApi'
 
-// ─── Colors ──────────────────────────────────────────────────────────
 // The widget renders to native Android RemoteViews (not Uniwind), so it
 // can't use classes — but it reads the SAME source of truth as the app:
 // `themeTokens` (pure constants, headless-task safe). The widget is
 // dark-only by design (a home-screen glanceable), so we bind `.dark`
 // directly rather than threading the theme hook (unavailable headlessly).
-// If a token changes in theme.ts, the widget tracks it automatically.
 
 const C = themeTokens.dark
-
-// ─── Shared types ────────────────────────────────────────────────────
 
 export interface PortfolioSummary {
   totalPnlSol: number
@@ -29,22 +25,14 @@ export interface PortfolioSummary {
   feesTvl24h: number | null
 }
 
-// ─── Number formatting ───────────────────────────────────────────────
-
 function formatSolValue(value: number): string {
   if (!Number.isFinite(value)) return '0.0000'
   return value.toFixed(4)
 }
 
-// ─── SVG Icons ───────────────────────────────────────────────────────
-// Stroke color is a parameter so the refresh icon can turn sage while a
-// refresh is in flight — a clear "active" signal at glance scale.
-
 function refreshIconSvg(stroke: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>`
 }
-
-// ─── Shared header (title + refresh affordance) ──────────────────────
 
 function WidgetHeader({ title, refreshing = false }: { title: string; refreshing?: boolean }) {
   return (
@@ -81,7 +69,6 @@ function WidgetHeader({ title, refreshing = false }: { title: string; refreshing
   )
 }
 
-/** One label/value column in the hairline stats row. */
 function StatColumn({ label, value, unit }: { label: string; value: string; unit?: string }) {
   return (
     <FlexWidget style={{ flexDirection: 'column', flex: 1 }}>
@@ -117,8 +104,6 @@ function StatColumn({ label, value, unit }: { label: string; value: string; unit
   )
 }
 
-// ─── Widget components ───────────────────────────────────────────────
-
 function PortfolioSummaryWidget({
   summary,
   lastUpdated,
@@ -133,7 +118,6 @@ function PortfolioSummaryWidget({
   const sign = isProfit ? '+' : '-'
 
   const pnlSolDisplay = formatSolValue(Math.abs(summary.totalPnlSol))
-  // Math.abs prevents double-minus: sign is '-' and toFixed() already includes '-' for negatives
   const pnlPctDisplay = `${sign}${isNaN(summary.totalPnlPercent) ? '0.00' : Math.abs(summary.totalPnlPercent).toFixed(2)}%`
   const valueDisplay = formatSolValue(summary.totalValueSol)
   const depositedDisplay = formatSolValue(summary.totalInitialDepositSol)
@@ -155,14 +139,12 @@ function PortfolioSummaryWidget({
     >
       <WidgetHeader title={titleText} refreshing={refreshing} />
 
-      {/* HERO — PnL delta (colored), the glanceable answer to "how am I doing" */}
       <FlexWidget style={{ flexDirection: 'row', alignItems: 'flex-end', marginBottom: 2 }}>
         <TextWidget text={sign} style={{ fontSize: 22, color: pnlColor }} />
         <TextWidget text={pnlSolDisplay} style={{ fontSize: 22, color: pnlColor }} />
         <TextWidget text=" SOL" style={{ fontSize: 12, color: pnlColor }} />
       </FlexWidget>
 
-      {/* ANCHOR — total value (neutral) + pct (colored) */}
       <FlexWidget
         style={{
           flexDirection: 'row',
@@ -175,7 +157,6 @@ function PortfolioSummaryWidget({
         <TextWidget text={`  ${pnlPctDisplay}`} style={{ fontSize: 12, color: pnlColor }} />
       </FlexWidget>
 
-      {/* Out-of-range warning — copper, mirrors the in-app banner */}
       {summary.outOfRangeCount > 0 && (
         <FlexWidget
           style={{
@@ -203,7 +184,6 @@ function PortfolioSummaryWidget({
         </FlexWidget>
       )}
 
-      {/* Stats row — hairline-anchored, value folded out (it's the anchor above) */}
       <FlexWidget
         style={{
           flexDirection: 'row',
@@ -219,7 +199,6 @@ function PortfolioSummaryWidget({
         <StatColumn label="24H FEES / TVL" value={feesTvlDisplay} />
       </FlexWidget>
 
-      {/* Last updated timestamp — becomes "Updating…" while a refresh is in flight */}
       <TextWidget text={lastUpdated} style={{ fontSize: 9, color: C.textMuted, marginTop: 12 }} />
     </FlexWidget>
   )
@@ -304,8 +283,6 @@ function UpdatingWidget() {
   )
 }
 
-// ─── Data fetching (works in both headless and in-app contexts) ───────
-
 export async function fetchPortfolioSummary(walletAddress: string): Promise<PortfolioSummary | null> {
   const summary = await fetchOpenPortfolioSummary({ user: walletAddress })
 
@@ -331,8 +308,6 @@ export async function fetchPortfolioSummary(walletAddress: string): Promise<Port
     feesTvl24h: summary.feesTvl24h,
   }
 }
-
-// ─── Shared render logic ─────────────────────────────────────────────
 
 function formattedLastUpdated(): string {
   const lastUpdated = new Date().toLocaleTimeString([], {
