@@ -74,16 +74,12 @@
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.2",
-    "@testing-library/react-native": "^13.3.3",
     "@types/react": "~19.2.17",
-    "@types/react-test-renderer": "^19.1.0",
     "@typescript/native-preview": "^7.0.0-dev.20260606.1",
     "eslint": "^9.39.4",
     "eslint-config-expo": "~57.0.2",
     "happy-dom": "^20.10.1",
-    "jsdom": "^29.1.1",
     "oxfmt": "^0.53.0",
-    "react-test-renderer": "^19.2.7",
     "vitest": "^4.1.8"
   },
   "private": true,
