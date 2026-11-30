@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { createDataServices } from '../services/data'
 import { DEFAULT_OHLCV_TIMEFRAME, type OhlcvSeries, type OhlcvTimeframe } from '../services/ohlcv'
 import { getMockOhlcv } from '../services/mockOhlcv'
@@ -31,16 +31,8 @@ export function usePoolOhlcv(
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<Error | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const mountedRef = useRef(true)
 
   const retry = useCallback(() => setAttempt((n) => n + 1), [])
-
-  useEffect(() => {
-    mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-    }
-  }, [])
 
   useEffect(() => {
     if (!pairAddress) {
@@ -67,18 +59,18 @@ export function usePoolOhlcv(
     createDataServices()
       .ohlcv.getOhlcv(pairAddress, timeframe)
       .then((series) => {
-        if (active && mountedRef.current) {
+        if (active) {
           setData(series)
           setError(null)
         }
       })
       .catch((e: unknown) => {
-        if (active && mountedRef.current) {
+        if (active) {
           setError(e instanceof Error ? e : new Error(String(e)))
         }
       })
       .finally(() => {
-        if (active && mountedRef.current) {
+        if (active) {
           setLoading(false)
         }
       })

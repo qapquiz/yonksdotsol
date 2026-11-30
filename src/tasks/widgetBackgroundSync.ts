@@ -1,4 +1,4 @@
-import { BackgroundFetchResult, registerTaskAsync, unregisterTaskAsync } from 'expo-background-fetch'
+import { BackgroundFetchResult, registerTaskAsync } from 'expo-background-fetch'
 import { defineTask, isTaskRegisteredAsync } from 'expo-task-manager'
 
 import { env } from '../config/env'
@@ -62,11 +62,4 @@ export async function registerWidgetBackgroundSync(): Promise<void> {
     stopOnTerminate: false,
     startOnBoot: true,
   })
-}
-
-export async function unregisterWidgetBackgroundSync(): Promise<void> {
-  const isRegistered = await isTaskRegisteredAsync(TASK_NAME)
-  if (!isRegistered) return
-
-  await unregisterTaskAsync(TASK_NAME)
 }
