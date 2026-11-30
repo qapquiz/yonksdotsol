@@ -40,8 +40,6 @@ export function usePoolOhlcv(
     }
 
     if (env.devMock) {
-      // Mock mode: deterministic synthetic candles (display-only, same
-      // series shape as the real fetch — exercises the identical render path).
       const series = getMockOhlcv(pairAddress, timeframe)
       /* eslint-disable react-hooks/set-state-in-effect -- synchronous mock path: sets the settled state directly, same rationale as setLoading below */
       if (series) {

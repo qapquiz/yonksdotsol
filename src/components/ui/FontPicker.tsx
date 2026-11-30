@@ -29,10 +29,8 @@ function FontPickerComponent({ visible, onClose }: FontPickerProps) {
             className="bg-app-surface rounded-t-3xl border-t border-app-border px-5 pt-4 pb-8"
             onPress={(e) => e.stopPropagation()}
           >
-            {/* Handle bar */}
             <View className="w-10 h-1 rounded-full bg-app-surface-highlight self-center mb-4" />
 
-            {/* Header */}
             <View className="flex-row items-center justify-between mb-5">
               <Text className="text-app-text text-lg font-sans-bold">Numeric Style</Text>
               <Pressable onPress={onClose} className="p-1 active:opacity-80">
@@ -40,7 +38,6 @@ function FontPickerComponent({ visible, onClose }: FontPickerProps) {
               </Pressable>
             </View>
 
-            {/* Preset list */}
             <View className="gap-2">
               {PIXEL_FONT_OPTIONS.map((option) => {
                 const isSelected = option.id === currentPixelFont

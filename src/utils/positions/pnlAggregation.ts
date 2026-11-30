@@ -79,7 +79,6 @@ export function computePoolPnLSummary(positions: PositionPnLData[]): PoolPnLSumm
 
   const pnlPercent = totalWeight > 0 ? weightedPnlPercentSum / totalWeight : 0
 
-  // Weighted 24h fees/TVL: weight each position's ratio by its SOL value
   let weightedFeeSum = 0
   let feeWeightSum = 0
   for (const pos of positions) {
@@ -109,10 +108,6 @@ export function computePoolPnLSummary(positions: PositionPnLData[]): PoolPnLSumm
   }
 }
 
-/**
- * Find PnL data for a specific position within a list.
- * Pure function.
- */
 export function findPositionPnL(positions: PositionPnLData[], positionAddress: string): PositionPnLData | null {
   return positions.find((p) => p.positionAddress === positionAddress) ?? null
 }

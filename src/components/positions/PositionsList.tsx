@@ -91,14 +91,9 @@ export default function PositionsList({
     [summary, hasPnLData, positionCount, outOfRangeCount, solUsdPrice, lastUpdatedAt, loading, refresh],
   )
 
-  // Show skeleton until wallet is resolved, positions fetch completes, AND token
-  // data is ready.  Waiting for tokenDataReady avoids a blank LegendList frame that
-  // occurs when positions exist but token prices haven't loaded yet.
   const showSkeleton = !walletReady || !tokenDataReady || (positions.length === 0 && loading)
   const showEmpty = walletReady && !loading && positions.length === 0
 
-  // A failed load with nothing on screen beats the skeleton — skeleton waits on
-  // tokenDataReady, which never arrives after a rejection.
   const handleRetry = useCallback(() => refresh(), [refresh])
 
   if (loadError && positions.length === 0) {

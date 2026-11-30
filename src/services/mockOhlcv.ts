@@ -1,5 +1,3 @@
-// ─── Mock OHLCV (display-only, dev builds + web preview) ─────────────
-//
 // Deterministic synthetic candles for the mock pools, so the in-card price
 // chart renders in devMock mode (web preview / EXPO_PUBLIC_DEV_MOCK=1)
 // without wallet, RPC, or network. Produces the same OhlcvSeries shape as
@@ -28,7 +26,6 @@ export const TIMEFRAME_SECONDS: Record<OhlcvTimeframe, number> = {
 const CANDLE_COUNT = 20
 /** Fixed anchor — keeps generated series byte-stable across reloads (stable screenshots/audits). */
 const ANCHOR_TIMESTAMP = 1_700_000_000
-/** Walk bounds — mirrors the ±~9.6% bin range of the mock liquidity shape. */
 const WALK_FRACTION = 0.085
 const STEP_FRACTION = 0.018
 
@@ -82,7 +79,6 @@ export function getMockOhlcv(
 
   for (let i = 0; i < CANDLE_COUNT; i++) {
     const open = price
-    // Slight upward bias so the series trends through the band over its length.
     const close = Math.min(ceiling, Math.max(floor, open + (rand() - 0.45) * 2 * step))
     const high = Math.max(open, close) + rand() * step * 0.4
     const low = Math.min(open, close) - rand() * step * 0.4

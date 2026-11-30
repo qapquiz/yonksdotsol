@@ -17,7 +17,6 @@ const CHART_PADDING = { top: 10, bottom: 10, left: 0, right: 0 }
 const CHART_INNER_HEIGHT = CHART_HEIGHT - CHART_PADDING.top - CHART_PADDING.bottom
 const BAR_GAP_RATIO = 0.3
 
-// Active-bin marker slide duration
 const ACTIVE_SLIDE_MS = 500
 
 // 8-digit hex alpha suffixes for grid lines (≈0.3 opacity)
@@ -30,8 +29,6 @@ function LiquidityBarChartComponent({ liquidityShape, currentPrice }: LiquidityB
   const tokens = useThemeTokens()
   const [containerWidth, setContainerWidth] = useState(0)
 
-  // Bar colors — all derived from the app palette so they theme correctly:
-  //   active bin → primary (sage), below active → secondary (copper), above → neutral
   const colors = useMemo(
     () => ({
       active: tokens.primary,
@@ -104,7 +101,7 @@ function LiquidityBarChartComponent({ liquidityShape, currentPrice }: LiquidityB
   const activeMarkerX = useMemo(() => {
     if (!barGeometry) return null
     const index = chartData.findIndex((b) => b.binId === liquidityShape?.currentActiveId)
-    if (index === -1) return null // The active bin is outside the position's range.
+    if (index === -1) return null
     return (index + 0.5) * barGeometry.barWidth
   }, [barGeometry, chartData, liquidityShape?.currentActiveId])
 
@@ -148,7 +145,6 @@ function LiquidityBarChartComponent({ liquidityShape, currentPrice }: LiquidityB
       )
     })
 
-    // Add horizontal grid lines
     const gridLines = [0, 25, 50, 75, 100].map((percent) => {
       const y = CHART_PADDING.top + CHART_INNER_HEIGHT - (percent / 100) * CHART_INNER_HEIGHT
       return <Line key={`grid-${percent}`} x1="0" y1={y} x2={chartWidth} y2={y} stroke={colors.grid} strokeWidth="1" />

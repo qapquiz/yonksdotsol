@@ -18,13 +18,9 @@ import type { PortfolioResult, ResolvedPosition } from './positionPipeline'
 import type { ChartBinData, LiquidityShape, PositionViewModel } from '../utils/positions/computePositionViewData'
 import type { TokenInfo } from '../tokens'
 
-/** Stable fake address surfaced in the header while in dev mock mode */
 export const MOCK_WALLET_ADDRESS = 'DeVMoCK1Wallet11111111111111111111111111111111'
 
-/** Mock SOL→USD price — must stay in sync with TOKENS.SOL below */
 export const MOCK_SOL_USD_PRICE = 145.0
-
-// ─── Well-known token mint addresses ─────────────────────────────────
 
 const MINT = {
   SOL: WRAPPED_SOL_MINT,
@@ -52,13 +48,6 @@ const TOKENS = {
   JUP: token(MINT.JUP, 'JUP', 6, 0.78),
 }
 
-// ─── Liquidity chart shape generator ─────────────────────────────────
-
-/**
- * Build a bell-shaped liquidity distribution across `numBins` bins centered
- * on `activeBinId`. Left of active → token Y (rendered emerald), right →
- * token X (rendered zinc); the active bin itself is cyan.
- */
 function buildLiquidityShape(
   pairAddress: string,
   positionAddress: string,
@@ -77,7 +66,6 @@ function buildLiquidityShape(
   for (let i = 0; i < numBins; i++) {
     const binId = minBinId + i
     const dist = Math.abs(i - offset)
-    // Bell curve — tallest at the center, tapering at the edges
     const weight = Math.exp(-(dist * dist) / (2 * 3 * 3)) * 50
     const price = basePrice * (1 + (i - offset) * 0.012)
 
@@ -98,8 +86,6 @@ function buildLiquidityShape(
     currentActiveId: activeBinId,
   }
 }
-
-// ─── Mock positions ──────────────────────────────────────────────────
 
 interface MockPositionDef {
   id: string
@@ -164,7 +150,6 @@ const POSITION_DEFS: MockPositionDef[] = [
     pairAddress: 'MocKBonkSolPool11111111111111111111111111111',
     tokenX: TOKENS.BONK,
     tokenY: TOKENS.SOL,
-    // Active bin well above the position range → renders fully emerald / out of range
     activeBinId: 2530,
     numBins: 15,
     vm: vm(
@@ -177,7 +162,7 @@ const POSITION_DEFS: MockPositionDef[] = [
       '$264.50',
       -3.2,
       -27.5,
-      0.045, // 4.50%
+      0.045,
     ),
   },
   {
@@ -197,7 +182,7 @@ const POSITION_DEFS: MockPositionDef[] = [
       '$80.30',
       1.8,
       5.2,
-      0.0082, // 0.82%
+      0.0082,
     ),
   },
 ]
@@ -230,12 +215,9 @@ function resolveMockPosition(def: MockPositionDef): ResolvedPosition {
   }
 }
 
-// ─── Portfolio assembly ──────────────────────────────────────────────
-
 /** Build the full mock PortfolioResult. Pure & synchronous. */
 export function createMockPortfolioResult(): PortfolioResult {
   if (!env.devMock) {
-    // Defensive: should only be called when the dev flag is on
     return {
       positions: [],
       summary: null,
@@ -248,7 +230,6 @@ export function createMockPortfolioResult(): PortfolioResult {
 
   const positions = POSITION_DEFS.map(resolveMockPosition)
 
-  // Aggregate summary — kept internally consistent with the mock positions
   const totalPnlSol = positions.reduce((sum, p) => sum + (p.vm.pnlSol ?? 0), 0)
   const totalUsd = positions.reduce((sum, p) => sum + parseFloat(p.vm.totalValue.replace(/[$,]/g, '')), 0)
   const solPrice = TOKENS.SOL.price_info.price_per_token
@@ -257,7 +238,6 @@ export function createMockPortfolioResult(): PortfolioResult {
   const totalUnclaimedFeesSol =
     positions.reduce((sum, p) => sum + parseFloat(p.vm.unrealizedFeesValue.replace(/[$,]/g, '')), 0) / solPrice
 
-  // Value-weighted fees/TVL across positions
   let weightedFeeSum = 0
   let feeWeightSum = 0
   for (const p of positions) {

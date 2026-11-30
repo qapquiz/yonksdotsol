@@ -68,9 +68,7 @@ function readSnapshot(wallet: StoredWalletSnapshot): PositionSnapshot | null {
     ) {
       return snapshot
     }
-  } catch {
-    // A corrupt or obsolete snapshot must never become another wallet's data.
-  }
+  } catch {}
   mmkv.remove(SNAPSHOT_KEY)
   return null
 }
@@ -89,9 +87,7 @@ function selectedIndex(widgetId: number, snapshot: PositionSnapshot): number {
         snapshot.positions.findIndex((position) => position.positionAddress === selection.positionAddress),
       )
     }
-  } catch {
-    // Default to the first position if the saved selection is invalid.
-  }
+  } catch {}
   return 0
 }
 

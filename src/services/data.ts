@@ -3,8 +3,6 @@ import { CACHE_TTL } from '../config/cache'
 import { fetchPoolOhlcv, DEFAULT_OHLCV_TIMEFRAME, type OhlcvSeries, type OhlcvTimeframe } from './ohlcv'
 import { fetchTokenFromRpc, fetchTokensFromRpc, type TokenInfo } from '../tokens'
 
-// ─── Cache key generators (internalized) ─────────────────────────────
-
 function getTokenDataKey(mint: string): string {
   return `token_data:${mint}`
 }
@@ -13,8 +11,6 @@ function getOhlcvKey(pairAddress: string, timeframe: string): string {
   return `ohlcv:${pairAddress}:${timeframe}`
 }
 
-// ─── Token Service ───────────────────────────────────────────────────
-
 export interface TokenService {
   /** Fetch token metadata + price for a single mint (cached) */
   getPrice(mint: string): Promise<TokenInfo>
@@ -22,14 +18,10 @@ export interface TokenService {
   getPrices(mints: string[]): Promise<Map<string, TokenInfo>>
 }
 
-// ─── OHLCV Service (display-only) ────────────────────────────────────
-
 export interface OhlcvService {
   /** Fetch OHLCV candles for a pool (cached, dedup'd). Display-only — ADR 0001. */
   getOhlcv(pairAddress: string, timeframe?: OhlcvTimeframe): Promise<OhlcvSeries>
 }
-
-// ─── Data Services ───────────────────────────────────────────────────
 
 export interface DataServices {
   tokens: TokenService
@@ -48,8 +40,6 @@ export function createDataServices(cache?: CacheManager): DataServices {
     async getPrices(mints: string[]): Promise<Map<string, TokenInfo>> {
       const data = new Map<string, TokenInfo>()
 
-      // Serve fresh per-mint cache hits; batch-fetch only the misses in one
-      // getAssetBatch POST instead of one request per mint.
       const missing: string[] = []
       for (const mint of mints) {
         const cached = cm.get<TokenInfo>(getTokenDataKey(mint))

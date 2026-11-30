@@ -1,5 +1,3 @@
-// ─── OHLCV (display-only price history) ──────────────────────────────
-//
 // Fetches candle data from the Meteora DLMM REST API for the in-card price
 // chart. The series is denominated in the pool's native Token X / Token Y
 // ratio — the same units as a bin's `pricePerToken` — so the price line and
