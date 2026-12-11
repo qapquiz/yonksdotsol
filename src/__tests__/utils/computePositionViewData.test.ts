@@ -530,13 +530,10 @@ describe('computePositionViewData · DLMM Pro input', () => {
     expect(shape.binDistribution.map((bar) => bar.price)).toEqual([1, 3, 5])
 
     const [lower, middle, upper] = shape.binDistribution
-    // Lower range sits fully below the tick: all token Y (share of $1000 by liquidity 1000/10000)
     expect(lower.positionXAmountInSOL).toBe(0)
     expect(lower.positionYAmountInSOL).toBeCloseTo(100, 10)
-    // Upper range sits fully above the tick: all token X (6000/10000)
     expect(upper.positionXAmountInSOL).toBeCloseTo(600, 10)
     expect(upper.positionYAmountInSOL).toBe(0)
-    // Middle range holds the tick: the real balance split
     expect(middle.positionXAmountInSOL).toBeCloseTo(600, 10)
     expect(middle.positionYAmountInSOL).toBeCloseTo(400, 10)
 

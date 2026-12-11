@@ -170,7 +170,6 @@ function generateLiquidityShape(
   }
 }
 
-/** One bar per tick range; heights are USD shares of the position's balances. */
 function generateProLiquidityShape(
   ranges: ProTickRange[],
   tickCurrentId: number,
@@ -197,13 +196,10 @@ function generateProLiquidityShape(
     }
     if (totalLiquidity <= 0) return bar
     if (range.lowerTickId >= tickCurrentId) {
-      // Entirely above the active tick — all token X, priced share of the position value.
       bar.positionXAmountInSOL = (valueUsd * range.liquidity) / totalLiquidity
     } else if (range.upperTickId <= tickCurrentId) {
-      // Entirely below the active tick — all token Y.
       bar.positionYAmountInSOL = (valueUsd * range.liquidity) / totalLiquidity
     } else if (containingLiquidity > 0) {
-      // Contains the active tick — real balances, split by liquidity.
       bar.positionXAmountInSOL = (tokenXUsd * range.liquidity) / containingLiquidity
       bar.positionYAmountInSOL = (tokenYUsd * range.liquidity) / containingLiquidity
     }

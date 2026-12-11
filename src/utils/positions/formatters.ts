@@ -18,7 +18,6 @@ export function formatUsdFromSol(solAmount: number, solUsdPrice: number | null):
 
 /**
  * Shared price formatting for view models: "$X,XXX.XX" with up to 4 decimals.
- * Classic derives it from the token price ratio; DLMM Pro gets the pool price from the API.
  */
 export function formatPriceUSD(value: number): string {
   return `$${value.toLocaleString('en-US', {
