@@ -3,6 +3,7 @@ import { Text, View } from 'react-native'
 import { Line, Path, Rect, Svg } from 'react-native-svg'
 import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated'
 import type { LiquidityShape } from '../../utils/positions/computePositionViewData'
+import { tickInRange } from '../../utils/positions/computePositionViewData'
 import { downsampleChartBins, MAX_CHART_BINS } from '../../utils/positions/downsampleChartBins'
 import { useThemeTokens } from '../../hooks/useThemeTokens'
 import { ChartPanel } from './ChartPanel'
@@ -66,9 +67,7 @@ function LiquidityBarChartComponent({ liquidityShape, currentPrice }: LiquidityB
       const liquidity = bin.positionXAmountInSOL + bin.positionYAmountInSOL
       // Classic: the active bin colors exactly one bar. Tick ranges are half-open,
       // so the tick colors the range that contains it and gaps color none.
-      const isActive = isTick
-        ? bin.upperId != null && bin.binId <= currentActiveId && currentActiveId < bin.upperId
-        : bin.binId === currentActiveId
+      const isActive = isTick ? tickInRange(bin.binId, bin.upperId, currentActiveId) : bin.binId === currentActiveId
       const isLeft = isTick ? bin.upperId != null && bin.upperId <= currentActiveId : bin.binId < currentActiveId
 
       let color = colors.above
@@ -110,7 +109,7 @@ function LiquidityBarChartComponent({ liquidityShape, currentPrice }: LiquidityB
     if (currentActiveId == null) return null
     const isTick = liquidityShape?.unit === 'tick'
     const index = chartData.findIndex((b) =>
-      isTick ? b.binId <= currentActiveId && currentActiveId < (b.upperId ?? b.binId) : b.binId === currentActiveId,
+      isTick ? tickInRange(b.binId, b.upperId, currentActiveId) : b.binId === currentActiveId,
     )
     if (index === -1) return null
     return (index + 0.5) * barGeometry.barWidth

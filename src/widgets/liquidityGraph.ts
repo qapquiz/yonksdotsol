@@ -1,5 +1,6 @@
 import { themeTokens } from '../config/theme'
 import type { LiquidityShape } from '../utils/positions/computePositionViewData'
+import { tickInRange } from '../utils/positions/computePositionViewData'
 
 const C = themeTokens.dark
 const MAX_BARS = 48
@@ -45,7 +46,7 @@ export function buildLiquidityGraph(
     for (const bin of bins) {
       const amount = bin.positionXAmountInSOL + bin.positionYAmountInSOL
       amounts.push(Number.isFinite(amount) && amount > 0 ? amount : 0)
-      const contains = bin.upperId != null && bin.binId <= shape.currentActiveId && shape.currentActiveId < bin.upperId
+      const contains = tickInRange(bin.binId, bin.upperId, shape.currentActiveId)
       if (contains) inRange = true
       fills.push(contains ? C.primary : (bin.upperId ?? bin.binId) <= shape.currentActiveId ? C.secondary : C.border)
     }

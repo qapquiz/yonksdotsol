@@ -172,6 +172,10 @@ function generateLiquidityShape(
   }
 }
 
+export function tickInRange(lowerTickId: number, upperTickId: number | undefined, tickCurrentId: number): boolean {
+  return upperTickId !== undefined && lowerTickId <= tickCurrentId && tickCurrentId < upperTickId
+}
+
 function generateProLiquidityShape(
   ranges: ProTickRange[],
   tickCurrentId: number,
@@ -186,7 +190,7 @@ function generateProLiquidityShape(
   const tokenYUsd = Number(unrealizedPnl.balanceTokenY.usd)
 
   const containingLiquidity = ranges.reduce((sum, range) => {
-    return range.lowerTickId <= tickCurrentId && tickCurrentId < range.upperTickId ? sum + range.liquidity : sum
+    return tickInRange(range.lowerTickId, range.upperTickId, tickCurrentId) ? sum + range.liquidity : sum
   }, 0)
 
   const binDistribution = sortedRanges.map((range): ChartBinData => {
