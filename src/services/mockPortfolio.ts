@@ -166,7 +166,6 @@ const POSITION_DEFS: MockPositionDef[] = [
   },
 ]
 
-/** Pro mock position: three disjoint ranges with the tick inside the middle one. */
 interface MockProPositionDef {
   id: string
   pairAddress: string
@@ -262,7 +261,6 @@ function resolveMockPosition(def: MockPositionDef): ResolvedPosition {
   }
 }
 
-/** Build the Pro position through the real view-model path, so the web mock exercises it. */
 function resolveMockProPosition(def: MockProPositionDef): ResolvedPosition {
   return {
     id: def.id,

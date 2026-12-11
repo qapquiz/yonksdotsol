@@ -38,10 +38,6 @@ vi.mock('@solana/web3.js', () => {
   return { Connection: vi.fn(), PublicKey: MockPublicKey }
 })
 
-// Exercise the real API clients and pagination; replace only their network
-// transport. Classic PnL and the DLMM Pro API share the global fetch, so
-// routes pick the responder by URL and an unmatched URL rejects — failing
-// whichever source fed on it.
 const fetchMock = vi.fn()
 
 const PRO_HOST = 'dlmm-pro.datapi.meteora.ag'
@@ -66,7 +62,6 @@ function setRoute(name: string, match: (url: string) => boolean, reply: (url: st
   routes.set(name, { match, reply })
 }
 
-/** One page per call; a fetch past the last given page rejects, as a failed later page would. */
 function routeClassicPnl(...pages: unknown[]): void {
   let pageIdx = 0
   setRoute('classicPnl', isClassicPnlUrl, () => {
@@ -86,8 +81,6 @@ function routePro(pools: unknown[], positionsByPool: Record<string, unknown[]>):
   )
   setRoute('proPools', isProUrl, () => ({ data: pools, current_page: 1, pages: 1 }))
 }
-
-// ─── DLMM Pro fixtures ────────────────────────────────────────────────
 
 const PRO_MINT_X = 'ProMintX1111111111111111111111111111111111111111'
 const PRO_MINT_Y = 'ProMintY1111111111111111111111111111111111111111'
@@ -393,7 +386,6 @@ describe('PositionPipeline', () => {
         ]),
       )
 
-      // PnL fetch throws on the first load
       if (laterPage) routeClassicPnl(pnlPage([MOCK_PNL_DATA], true))
 
       pipeline = createPositionPipeline({ cache })
@@ -454,7 +446,6 @@ describe('PositionPipeline', () => {
       // Token info is null when fetch fails
       expect(result.positions[0].tokenXInfo).toBeNull()
       expect(result.positions[0].tokenYInfo).toBeNull()
-      // Values are unavailable, not zero
       expect(result.positions[0].vm.totalValue).toBe('—')
     })
 

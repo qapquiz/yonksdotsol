@@ -16,7 +16,6 @@ interface PositionsListProps {
   summary: PortfolioSummaryData | null
   hasPnLData: boolean
   outOfRangeCount: number
-  /** Protocols whose load rejected — the header names them with a retry */
   failedSources: Protocol[]
   positionCount: number
   loading: boolean

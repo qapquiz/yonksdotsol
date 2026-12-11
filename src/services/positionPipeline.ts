@@ -47,7 +47,6 @@ export interface PortfolioResult {
   poolAddresses: string[]
   /** Total position count */
   positionCount: number
-  /** Protocols whose load rejected; the others' positions are still present */
   failedSources: Protocol[]
 }
 
@@ -64,7 +63,6 @@ function pnlCacheKey(poolAddress: string, walletAddress: string): string {
   return `pnl:${poolAddress}:${walletAddress}`
 }
 
-/** One protocol's contribution to a portfolio load */
 interface SourceResult {
   positions: ResolvedPosition[]
   poolAddresses: string[]
@@ -110,8 +108,6 @@ export class PositionPipeline {
     const pro = proSettled.status === 'fulfilled' ? proSettled.value : EMPTY_SOURCE
     const positions = [...classic.positions, ...pro.positions]
 
-    // A fully empty load is a failure whenever any source failed: the wallet
-    // may hold positions behind that source, and an empty list would hide them.
     if (failedSources.length > 0 && positions.length === 0) {
       throw new Error(`Portfolio load failed: ${failedSources.join(', ')}`)
     }
@@ -130,15 +126,9 @@ export class PositionPipeline {
     }
   }
 
-  /**
-   * Invalidate all cached data for a wallet.
-   * Clears PnL entries from CacheManager matching the wallet suffix.
-   */
   invalidateWallet(walletAddress: string): void {
     this.cache.invalidatePattern(`:${walletAddress}`)
   }
-
-  // ─── Private helpers ───────────────────────────────────────────────
 
   private async loadClassic(walletAddress: string): Promise<SourceResult> {
     const positionsMap = await this.cache.getOrFetch(
@@ -175,11 +165,6 @@ export class PositionPipeline {
     }
   }
 
-  /**
-   * DLMM Pro positions: pool list, then each pool's positions, then token
-   * infos. Value and fees come from the API, so a mint the RPC cannot price
-   * still shows the right value.
-   */
   private async loadPro(walletAddress: string): Promise<SourceResult> {
     const pools = await this.cache.getOrFetch(
       `pro_pools:${walletAddress}`,

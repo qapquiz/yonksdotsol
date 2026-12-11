@@ -74,12 +74,6 @@ interface RawAsset {
   content?: { links?: { image?: string } }
 }
 
-/**
- * The RPC cannot price some assets (public `getAsset` returns wSOL with no
- * `price_info`), and a token with no price or symbol would render $0.00 for a
- * position that has real value. Reject those: the single fetcher throws, the
- * batch fetcher drops the mint, and the position shows '—' instead.
- */
 function requirePricedSymbol(
   tokenInfo: RawAsset['token_info'] | undefined,
   mint: string,

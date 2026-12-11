@@ -21,7 +21,6 @@ export interface PositionsPageResult {
   poolAddresses: string[]
   /** Total position count */
   positionCount: number
-  /** Protocols whose load rejected; the loaded positions are still shown */
   failedSources: Protocol[]
   /** True during initial skeleton load */
   loading: boolean
@@ -64,9 +63,6 @@ export function usePositionsPage(walletAddress: string | undefined, walletReady:
     setLoading(false)
     setLoadError(false)
     setLastUpdatedAt(Date.now())
-    // Positions arrive with token info resolved (or deliberately unavailable) —
-    // nothing prices later, so the skeleton lifts on settle even when every
-    // token info is null.
     setLoadSettled(true)
   }, [])
 

@@ -411,7 +411,6 @@ describe('computePositionViewData', () => {
       pnlData: null,
     })
 
-    // With only one token, value calculations are unavailable, not zero
     expect(vm.totalValue).toBe('—')
     expect(vm.currentPrice).toBe('—')
     expect(vm.unrealizedFeesDisplay).toBe('-')
