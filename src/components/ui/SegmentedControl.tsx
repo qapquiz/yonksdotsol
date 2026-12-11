@@ -42,7 +42,6 @@ interface SegmentGeometry {
 const SPRING = { damping: 26, stiffness: 320, mass: 0.8, reduceMotion: ReduceMotion.System }
 const COLOR_TIMING = { duration: 130, reduceMotion: ReduceMotion.System }
 
-/** Label whose color crossfades between selected and muted roles. */
 function SegmentLabel({ selected, children }: { selected: boolean; children: string }) {
   const tokens = useThemeTokens()
   const animated = useAnimatedStyle(() => ({

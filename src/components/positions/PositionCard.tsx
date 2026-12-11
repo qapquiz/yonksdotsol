@@ -29,7 +29,6 @@ const CHART_MODE_OPTIONS: readonly { value: ChartMode; label: string }[] = [
 function PositionCardComponent({ vm, poolAddress, tokenXInfo, tokenYInfo, solUsdPrice }: PositionCardProps) {
   const [chartMode, setChartMode] = useState<ChartMode>('liquidity')
 
-  // Show skeleton while token data is loading
   if (!tokenXInfo && !tokenYInfo) {
     return <PositionCardSkeleton />
   }

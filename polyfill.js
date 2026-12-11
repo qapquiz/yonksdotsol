@@ -1,4 +1,3 @@
-// polyfill.js
 import 'react-native-get-random-values'
 import { install } from 'react-native-quick-crypto'
 import 'react-native-url-polyfill/auto'
@@ -6,9 +5,6 @@ import { Buffer } from '@craftzdog/react-native-buffer'
 
 global.Buffer = Buffer
 
-// ----------------------------------------------------------------------------
-// 1. PATCH: Fix subarray and slice to return Buffers
-// ----------------------------------------------------------------------------
 const originalSubarray = Buffer.prototype.subarray
 Buffer.prototype.subarray = function subarray(begin, end) {
   const result = originalSubarray.call(this, begin, end)
@@ -29,10 +25,7 @@ Buffer.prototype.slice = function slice(begin, end) {
   return result
 }
 
-// ----------------------------------------------------------------------------
-// 2. PATCH: Inject Buffer methods into Uint8Array
 // This fixes "b.readIntLE is not a function" errors when SDKs get raw Uint8Arrays
-// ----------------------------------------------------------------------------
 const bufferMethods = [
   'readDoubleBE',
   'readDoubleLE',
@@ -76,7 +69,6 @@ bufferMethods.forEach((method) => {
   }
 })
 
-// Fix .equals() specifically
 if (!Uint8Array.prototype.equals) {
   Uint8Array.prototype.equals = function (b) {
     if (!b) return false

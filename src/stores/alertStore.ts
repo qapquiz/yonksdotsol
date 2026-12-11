@@ -33,7 +33,6 @@ export function clearRangeState(walletAddress: string): void {
     delete parsed[walletAddress]
     mmkv.set(STATE_KEY, JSON.stringify(parsed))
   } catch {
-    // corrupt store — wipe it
     mmkv.remove(STATE_KEY)
   }
 }

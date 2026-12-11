@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { detectOutOfRangeAlerts } from '../../utils/alerts/outOfRange'
+import { detectOutOfRangeAlerts } from '../../../utils/alerts/outOfRange'
 
 vi.mock('expo-notifications', () => ({
   setNotificationChannelAsync: vi.fn(async () => ({})),

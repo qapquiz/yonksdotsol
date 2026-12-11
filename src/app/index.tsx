@@ -109,7 +109,6 @@ export default function App() {
       )}
 
       <View className="flex-1">
-        {/* Records render-phase errors as Observe exception events and shows a retry */}
         <ObserveErrorBoundary fallback={({ resetError }) => <PositionsErrorState onRetry={resetError} />}>
           <PositionsList
             positions={pageData.positions}

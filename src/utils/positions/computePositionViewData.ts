@@ -3,8 +3,6 @@ import type { PositionPnLData } from '../../services/dlmmApi'
 import type { TokenInfo } from '../../tokens'
 import { formatTokenAmount, formatUSD, parseFeePerTvl24h } from './formatters'
 
-// ─── Exported types ──────────────────────────────────────────────────
-
 export interface ChartBinData {
   binId: number
   positionXAmountInSOL: number
@@ -62,8 +60,6 @@ export interface ComputePositionViewDataInput {
   pnlData: PositionPnLData | null
 }
 
-// ─── Internal helpers (previously in calculations.ts) ────────────────
-
 /** Normalize API decimals at the view-model boundary; unavailable values must not become zero. */
 function parsePnlNumber(value: string | number | null | undefined): number | null {
   if (typeof value !== 'string' && typeof value !== 'number') return null
@@ -72,7 +68,6 @@ function parsePnlNumber(value: string | number | null | undefined): number | nul
   return Number.isFinite(parsed) ? parsed : null
 }
 
-/** Convert a pair of raw BigInt token amounts to their combined USD value */
 function calculateTokenPairUSD(
   xRaw: bigint,
   yRaw: bigint,
@@ -157,8 +152,6 @@ function generateLiquidityShape(
   }
 }
 
-// ─── Public API ──────────────────────────────────────────────────────
-
 /**
  * Pure function: transforms raw position data + token info + PnL into
  * a display-ready view model. No side effects, no store access.
@@ -168,7 +161,6 @@ export function computePositionViewData(input: ComputePositionViewDataInput): Po
 
   const hasTokenData = tokenXInfo !== null && tokenYInfo !== null
 
-  // Inline: totalValue = formatUSD(calculateTokenPairUSD(...))
   const totalValue =
     positionData && hasTokenData
       ? formatUSD(
@@ -181,10 +173,8 @@ export function computePositionViewData(input: ComputePositionViewDataInput): Po
         )
       : '$0.00'
 
-  // Inline: calculateIsInRange = activeId >= lowerBinId && activeId <= upperBinId
   const inRange = positionData ? activeId >= positionData.lowerBinId && activeId <= positionData.upperBinId : false
 
-  // Inline: calculateCurrentPrice
   const currentPrice =
     tokenXInfo && tokenYInfo
       ? `$${(tokenXInfo.price_info.price_per_token / tokenYInfo.price_info.price_per_token).toLocaleString('en-US', {
@@ -203,7 +193,6 @@ export function computePositionViewData(input: ComputePositionViewDataInput): Po
       ? `${formatTokenAmount(positionData.totalClaimedFeeXAmount.toString(), tokenXInfo.decimals)} ${tokenXInfo.symbol} / ${formatTokenAmount(positionData.totalClaimedFeeYAmount.toString(), tokenYInfo.decimals)} ${tokenYInfo.symbol}`
       : '-'
 
-  // Inline: unrealizedFeesValue = formatUSD(calculateTokenPairUSD(...))
   const unrealizedFeesValue =
     tokenXInfo && tokenYInfo && positionData
       ? formatUSD(
@@ -216,7 +205,6 @@ export function computePositionViewData(input: ComputePositionViewDataInput): Po
         )
       : '$0.00'
 
-  // Inline: claimedFeesValue = formatUSD(calculateTokenPairUSD(...))
   const claimedFeesValue =
     tokenXInfo && tokenYInfo && positionData
       ? formatUSD(
@@ -241,8 +229,6 @@ export function computePositionViewData(input: ComputePositionViewDataInput): Po
         )
       : null
 
-  // Fees/TVL: the API returns a percentage (e.g. "1.31" = 1.31% daily),
-  // converted here to the internal ratio representation (0.0131).
   const feesTvl24h = parseFeePerTvl24h(pnlData?.feePerTvl24h)
 
   return {

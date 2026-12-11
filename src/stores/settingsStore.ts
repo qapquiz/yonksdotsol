@@ -17,20 +17,16 @@ export type { ThemeMode }
 export type { DisplayCurrency }
 
 interface SettingsState {
-  // Display preferences
   theme: ThemeMode
   setTheme: (theme: ThemeMode) => void
   toggleTheme: () => void
 
-  // Font preferences
   pixelFont: string
   setPixelFont: (id: string) => void
 
-  // Alert preferences
   alertsEnabled: boolean
   setAlertsEnabled: (enabled: boolean) => void
 
-  // Display currency (SOL/USD toggle for portfolio values)
   displayCurrency: DisplayCurrency
   setDisplayCurrency: (currency: DisplayCurrency) => void
 }

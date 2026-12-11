@@ -1,12 +1,7 @@
-// ─── Meteora DLMM Data API client (owned, in-repo) ───────────────────
-//
 // Thin typed transport over the officially documented DLMM Data API:
 //   https://docs.meteora.ag/api-reference/dlmm/pools/pool.md
 //   https://docs.meteora.ag/api-reference/dlmm/portfolio/...
 //   https://docs.meteora.ag/api-reference/dlmm/positions/...
-//
-// Replaces the `metcomet` dependency: same endpoints, owned wire types,
-// explicit errors (no silent nulls). Wire types are transcribed from the
 // documented response schema; money values arrive as strings and are
 // converted to numbers by consumers, never in the transport.
 
@@ -14,8 +9,6 @@ import { parseFeePerTvl24h } from '../utils/positions/formatters'
 import { fetchWithTimeout } from './fetchWithTimeout'
 
 export const DLMM_API_BASE = 'https://dlmm.datapi.meteora.ag'
-
-// ─── Errors ──────────────────────────────────────────────────────────
 
 /** Raised on network/HTTP failure or incomplete pagination. Callers catch and degrade. */
 export class DlmmApiError extends Error {
@@ -227,8 +220,6 @@ export async function fetchOpenPortfolio(params: FetchOpenPortfolioParams): Prom
   if (params.page_size) url.searchParams.set('page_size', String(params.page_size))
   return requestJson<OpenPortfolioResponse>(url.toString())
 }
-
-// ─── Aggregated open-portfolio summary (paginated walker) ────────────
 
 export interface OpenPortfolioSummary {
   /** All pools across every page, in server order */

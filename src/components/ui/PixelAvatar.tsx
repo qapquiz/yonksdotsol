@@ -56,8 +56,6 @@ function PixelAvatarComponent({ size = 40, variant = 'bot', connected = false }:
   const tokens = themeTokens[useSettingsStore((s) => s.theme)]
   const pattern = AVATARS[variant]
   const pixelSize = size / 6
-  // Connected avatar uses the primary accent; disconnected falls back to the
-  // muted text tone. Secondary pixel uses the dim variant of whichever tone.
   const primaryColor = connected ? tokens.primary : tokens.textMuted
   const secondaryColor = connected ? tokens.primaryDim : tokens.surfaceHighlight
   const rx = pixelSize / 6

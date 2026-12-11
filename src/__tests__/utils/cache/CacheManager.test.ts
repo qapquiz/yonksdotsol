@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CacheManager } from '../../utils/cache/CacheManager'
+import { CacheManager } from '../../../utils/cache/CacheManager'
 
 interface Deferred<T> {
   promise: Promise<T>

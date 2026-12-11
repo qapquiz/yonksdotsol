@@ -92,7 +92,6 @@ function SummaryValue({
   return <SolValue value={sol} className={className} fontFamily={fontFamily} />
 }
 
-/** Quiet label/value column used in the hero's supporting stat row. */
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
     <View className="flex-1">
@@ -111,7 +110,6 @@ function PortfolioSummaryComponent({ summary, hasData, positionCount, solUsdPric
     return <PortfolioSummarySkeleton />
   }
 
-  // No data yet (no positions or summary not computed)
   if (!summary) {
     return null
   }
@@ -125,11 +123,7 @@ function PortfolioSummaryComponent({ summary, hasData, positionCount, solUsdPric
   const isUsd = displayCurrency === 'USD'
 
   return (
-    // Hero readout — no card chrome. The total value sits bare on the
-    // background at instrument scale; the bare treatment distinguishes "the
-    // portfolio" from the boxed position cards below it.
     <View className="pt-3 pb-6 mb-2">
-      {/* meta row — count + currency toggle */}
       <View className="flex-row items-center justify-between mb-5">
         <Text className="text-app-text-muted text-[10px] font-sans-bold tracking-wider">
           {positionCount} {positionCount === 1 ? 'POSITION' : 'POSITIONS'}
@@ -137,7 +131,6 @@ function PortfolioSummaryComponent({ summary, hasData, positionCount, solUsdPric
         <SegmentedControl options={CURRENCY_OPTIONS} value={displayCurrency} onChange={setDisplayCurrency} />
       </View>
 
-      {/* HERO — PnL delta at instrument scale (the colored story) */}
       <View className="flex-row items-baseline mb-1.5">
         {sign && (
           <Text className={`text-4xl ${pnlColorClass}`} style={{ fontFamily: pixelFont }}>
@@ -158,7 +151,6 @@ function PortfolioSummaryComponent({ summary, hasData, positionCount, solUsdPric
         )}
       </View>
 
-      {/* VALUE — total portfolio value, the anchor beneath the delta */}
       <View className="flex-row items-baseline gap-2 mb-6">
         <View className="flex-row items-baseline">
           <SummaryValue
@@ -180,7 +172,6 @@ function PortfolioSummaryComponent({ summary, hasData, positionCount, solUsdPric
         </Text>
       </View>
 
-      {/* supporting stats — anchored by a hairline, no box */}
       <View className="flex-row border-t border-app-border pt-4">
         <Stat label="DEPOSITED">
           <View className="flex-row items-baseline">

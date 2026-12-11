@@ -13,12 +13,8 @@ import { createDataServices, type DataServices } from './data'
 import { fetchAllPositionPnL } from './dlmmApi'
 import type { PositionPnLData } from './dlmmApi'
 
-// ─── Re-exported types (for consumers) ────────────────────────────────
-
 export type { PositionViewModel } from '../utils/positions/computePositionViewData'
 export type { PoolPnLSummary } from '../utils/positions/pnlAggregation'
-
-// ─── Public types ────────────────────────────────────────────────────
 
 export interface ResolvedPosition {
   id: string
@@ -51,8 +47,6 @@ export interface PortfolioResult {
   positionCount: number
 }
 
-// ─── Dependency injection ─────────────────────────────────────────────
-
 export interface PipelineDeps {
   /** CacheManager instance — defaults to singleton; inject createFresh() for tests */
   cache?: CacheManager
@@ -62,13 +56,9 @@ export interface PipelineDeps {
   dataServices?: DataServices
 }
 
-// ─── Cache key generators (internal) ─────────────────────────────────
-
 function pnlCacheKey(poolAddress: string, walletAddress: string): string {
   return `pnl:${poolAddress}:${walletAddress}`
 }
-
-// ─── Pipeline implementation ─────────────────────────────────────────
 
 export class PositionPipeline {
   private readonly cache: CacheManager
@@ -94,9 +84,6 @@ export class PositionPipeline {
    * positions still return with pnlSol/pnlSolPctChange = null and hasPnLData = false.
    */
   async loadPortfolio(walletAddress: string): Promise<PortfolioResult> {
-    // Step 1: Fetch positions from DLMM — cached briefly so the 60s auto-refresh,
-    // widget syncs, and overlapping background tasks don't re-run the heaviest
-    // RPC; invalidateWallet (explicit pull, wallet switch) always refetches.
     const positionsMap = await this.cache.getOrFetch(
       `positions:${walletAddress}`,
       () => DLMM.getAllLbPairPositionsByUser(this.connection, new PublicKey(walletAddress)),
@@ -106,7 +93,6 @@ export class PositionPipeline {
     const positionsArray = positionsEntries.map(([, pos]) => pos)
     const poolAddresses = positionsEntries.map(([addr]) => addr)
 
-    // Early return: no positions
     if (positionsArray.length === 0) {
       return {
         positions: [],
@@ -118,7 +104,6 @@ export class PositionPipeline {
       }
     }
 
-    // Step 2: Extract unique mints and fetch token prices
     const mintSet = new Set<string>()
     for (const position of positionsArray) {
       mintSet.add(position.tokenX.mint.address.toBase58())
@@ -126,17 +111,13 @@ export class PositionPipeline {
     }
     const uniqueMints = Array.from(mintSet)
 
-    // Steps 2-3 in parallel: token prices (best-effort, failures tolerated as
-    // null TokenInfo) and per-pool PnL (best-effort) are independent.
     const [tokenData, pnlResults] = await Promise.all([
       this.dataServices.tokens.getPrices(uniqueMints),
       this.fetchAllPnL(poolAddresses, walletAddress),
     ])
 
-    // Step 4: Compute view models
     const resolvedPositions = this.resolvePositions(positionsEntries, tokenData, pnlResults, walletAddress)
 
-    // Step 5: Aggregate summary
     const { summary, hasPnLData } = this.computeSummary(
       poolAddresses,
       pnlResults,
@@ -166,10 +147,6 @@ export class PositionPipeline {
 
   // ─── Private helpers ───────────────────────────────────────────────
 
-  /**
-   * Fetch PnL data for all pools. Best-effort: failures are swallowed
-   * per pool so one failing pool doesn't block others.
-   */
   private async fetchAllPnL(
     poolAddresses: string[],
     walletAddress: string,
@@ -185,18 +162,13 @@ export class PositionPipeline {
             CACHE_TTL.UPNL_PER_POSITION,
           )
           results[poolAddress] = positions
-        } catch {
-          // Best-effort: one pool failure doesn't block others
-        }
+        } catch {}
       }),
     )
 
     return results
   }
 
-  /**
-   * Resolve raw position data into display-ready view models.
-   */
   private resolvePositions(
     positionsEntries: [string, PositionInfo][],
     tokenData: Map<string, TokenInfo>,
@@ -217,7 +189,6 @@ export class PositionPipeline {
         const tokenXInfo = tokenData.get(tokenXMint) ?? null
         const tokenYInfo = tokenData.get(tokenYMint) ?? null
 
-        // Get PnL data for this position
         const poolPositions = pnlResults[pairAddress]
         const pnlData = poolPositions ? findPositionPnL(poolPositions, positionAddress) : null
 
@@ -248,9 +219,6 @@ export class PositionPipeline {
     return result
   }
 
-  /**
-   * Compute portfolio summary from PnL data.
-   */
   private computeSummary(
     poolAddresses: string[],
     pnlResults: Record<string, PositionPnLData[]>,
@@ -277,8 +245,6 @@ export class PositionPipeline {
     }
   }
 }
-
-// ─── Factory function ─────────────────────────────────────────────────
 
 /** Create a PositionPipeline. Pass deps to inject test doubles. */
 export function createPositionPipeline(deps?: PipelineDeps): PositionPipeline {

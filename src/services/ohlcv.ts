@@ -1,5 +1,3 @@
-// ─── OHLCV (display-only price history) ──────────────────────────────
-//
 // Fetches candle data from the Meteora DLMM REST API for the in-card price
 // chart. The series is denominated in the pool's native Token X / Token Y
 // ratio — the same units as a bin's `pricePerToken` — so the price line and
@@ -7,6 +5,9 @@
 //
 // DISPLAY-ONLY. This never feeds PnL or value computation; see ADR 0001
 // (its carve-out pre-sanctions a read-only price-movement chart).
+
+import { DLMM_API_BASE } from './dlmmApi'
+import { fetchWithTimeout } from './fetchWithTimeout'
 
 export type OhlcvTimeframe = '5m' | '30m' | '1h' | '2h' | '4h' | '12h' | '24h'
 
@@ -27,10 +28,6 @@ export interface OhlcvSeries {
   timeframe: string
   candles: OhlcvCandle[]
 }
-
-import { fetchWithTimeout } from './fetchWithTimeout'
-
-const METEORA_DLMM_API = 'https://dlmm.datapi.meteora.ag'
 
 /** Default resolution for the in-card price chart — ~40h of 4h candles. */
 export const DEFAULT_OHLCV_TIMEFRAME: OhlcvTimeframe = '4h'
@@ -59,7 +56,7 @@ export async function fetchPoolOhlcv(
   pairAddress: string,
   timeframe: OhlcvTimeframe = DEFAULT_OHLCV_TIMEFRAME,
 ): Promise<OhlcvSeries> {
-  const url = `${METEORA_DLMM_API}/pools/${pairAddress}/ohlcv?timeframe=${timeframe}`
+  const url = `${DLMM_API_BASE}/pools/${pairAddress}/ohlcv?timeframe=${timeframe}`
 
   const response = await fetchWithTimeout(url, {
     headers: { 'Content-Type': 'application/json' },

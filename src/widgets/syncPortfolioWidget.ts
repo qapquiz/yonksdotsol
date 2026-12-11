@@ -37,9 +37,7 @@ function readSummary(wallet: StoredWalletSnapshot): PortfolioSummary | null {
     if (wallet.address && cached?.wallet && sameWallet(cached.wallet, wallet) && cached.summary?.positionCount > 0) {
       return cached.summary
     }
-  } catch {
-    // Discard malformed storage and legacy summaries without a wallet identity.
-  }
+  } catch {}
   mmkv.remove(LAST_SUMMARY_KEY)
   return null
 }
@@ -51,9 +49,7 @@ function saveSummary(wallet: StoredWalletSnapshot, summary: PortfolioSummary | n
     } else {
       mmkv.set(LAST_SUMMARY_KEY, JSON.stringify({ wallet, summary } satisfies CachedSummary))
     }
-  } catch {
-    // Refresh feedback can fall back to the minimal updating state.
-  }
+  } catch {}
 }
 
 /**
@@ -84,7 +80,6 @@ export async function syncPortfolioWidget(showRefreshing = false): Promise<Widge
     }
 
     try {
-      // A wallet change clears the previous numbers before starting the fetch.
       if (showRefreshing || !cached) await render(buildRefreshingWidget(cached))
       if (!isCurrent()) return 'no-data'
 
