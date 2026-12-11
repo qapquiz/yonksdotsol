@@ -1,25 +1,9 @@
-// Thin typed transport over the DLMM Pro data API:
-//   https://dlmm-pro.datapi.meteora.ag
-// Routes used here:
-//   GET /wallets/{wallet}/positions/pools?status=open&page=N        (ProPool items)
-//   GET /wallets/{wallet}/positions/pools/{pool}?status=open&page=N (ProPosition items)
-// The wire is snake_case with native numbers (not strings) and a page
-// envelope `{ total, pages, current_page, page_size, data }` — a page is the
-// last one when `current_page === pages`; there is no `hasNext` field.
-// Every parse emits the classic camelCase/string-money convention from
-// dlmmApi.ts, so consumers read both protocols with parseFloat and Number
-// through the one shared PositionPnLData type. Required wire numbers are
-// validated at the boundary: a missing, NaN or non-finite value rejects,
-// and a nullable wire field becomes null, never 0.
-
 import type { PositionPnLData, TokenAmount, TokenPairWithTotal, TotalUsd, UnrealizedPnL } from './dlmmApi'
 import { DlmmApiError, requestJson } from './dlmmApi'
 
 export const DLMM_PRO_API_BASE = 'https://dlmm-pro.datapi.meteora.ag'
 
 const MAX_PAGES = 10
-
-// ─── Parsed types ─────────────────────────────────────────────────────
 
 export interface ProTickRange {
   lowerTickId: number
@@ -43,7 +27,6 @@ export interface ProPosition {
   valueUsd: number
   /** unclaimed_fee_token_x.usd + unclaimed_fee_token_y.usd */
   unrealizedFeesUsd: number
-  /** Same classic PnL type both protocols consume */
   pnl: PositionPnLData
 }
 
@@ -56,8 +39,6 @@ export interface ProPool {
   tickSpacing: number
   positionsOpen: number
 }
-
-// ─── Boundary guards ──────────────────────────────────────────────────
 
 function requireObject(value: unknown, field: string): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -103,8 +84,6 @@ function requireBoolean(value: unknown, field: string): boolean {
   }
   return value
 }
-
-// ─── Normalisers: wire → classic string-money convention ─────────────
 
 function parseTotalUsd(value: unknown, field: string): TotalUsd {
   const w = requireObject(value, field)
@@ -221,8 +200,6 @@ function parseProPool(value: unknown): ProPool {
   }
 }
 
-// ─── Page parsing ─────────────────────────────────────────────────────
-
 function requirePage(value: unknown): { currentPage: number; pages: number } {
   const w = requireObject(value, 'page')
   return {
@@ -241,7 +218,6 @@ export function parseProPools(body: unknown): ProPool[] {
   return requireArray(requireObject(body, 'pools page').data, 'pools page.data').map(parseProPool)
 }
 
-/** A result is complete only when `current_page` reaches `pages`. */
 async function fetchProPages<T>(urlForPage: (page: number) => string, parsePage: (body: unknown) => T[]): Promise<T[]> {
   const items: T[] = []
   for (let page = 1; page <= MAX_PAGES; page++) {

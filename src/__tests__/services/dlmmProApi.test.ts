@@ -11,8 +11,6 @@ import {
   parseProPositions,
 } from '../../services/dlmmProApi'
 
-// ─── Fixtures: live responses from dlmm-pro.datapi.meteora.ag ────────
-
 interface PageFixture {
   total: number
   pages: number
@@ -32,8 +30,6 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T
 }
 
-// ─── fetch stub ──────────────────────────────────────────────────────
-
 const fetchMock = vi.fn()
 
 function jsonResponse(body: unknown, ok = true, status = 200) {
@@ -48,8 +44,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
 })
-
-// ─── Minimal raw wire objects for fetch/malformed cases ──────────────
 
 function tokenAmountWire() {
   return { amount: 1, amount_sol: 0.1, usd: 2 }
@@ -124,8 +118,6 @@ function page(data: unknown[], currentPage = 1, pages = 1) {
   return { total: data.length, pages, current_page: currentPage, page_size: 20, data }
 }
 
-// ─── parseProPositions ───────────────────────────────────────────────
-
 describe('parseProPositions', () => {
   it('parses the live positions page into typed values', () => {
     const positions = parseProPositions(positionsFixture)
@@ -152,16 +144,16 @@ describe('parseProPositions', () => {
     expect(position.pnl.pnlSol).toBe('147.4287414051821')
     expect(position.pnl.pnlSolPctChange).toBe('10.353581256576586')
     expect(position.pnl.pnlUsd).toBe('-9972.523008271528')
-    expect(position.pnl.feePerTvl24h).toBe('0.16200426519380232') // percent, like classic
+    expect(position.pnl.feePerTvl24h).toBe('0.16200426519380232')
     expect(position.pnl.minPrice).toBe('54.89928854412979')
     expect(position.pnl.maxPrice).toBe('90.00594025235068')
     expect(position.pnl.isOutOfRange).toBe(false)
     expect(position.pnl.unrealizedPnl?.balancesSol).toBe('1515.2130240519257')
     expect(position.pnl.unrealizedPnl?.balances).toBe(86835.90373558544)
     expect(position.pnl.allTimeDeposits.total.usd).toBe('100026.65142378736')
-    expect(position.pnl.lowerBinId).toBeUndefined() // Pro has ticks, not bins
+    expect(position.pnl.lowerBinId).toBeUndefined()
     expect(position.pnl.upperBinId).toBeUndefined()
-    expect(position.pnl.closedAt).toBeNull() // nullable wire field stays null
+    expect(position.pnl.closedAt).toBeNull()
   })
 
   it('rejects a body that lacks a required number', () => {
@@ -193,8 +185,6 @@ describe('parseProPositions', () => {
   })
 })
 
-// ─── parseProPools ───────────────────────────────────────────────────
-
 describe('parseProPools', () => {
   it('parses all four pools from the live page', () => {
     const pools = parseProPools(poolsFixture)
@@ -216,8 +206,6 @@ describe('parseProPools', () => {
     expect(() => parseProPools(body)).toThrow(DlmmApiError)
   })
 })
-
-// ─── fetchOpenProPools ───────────────────────────────────────────────
 
 describe('fetchOpenProPools', () => {
   it('builds the documented URL with status=open', async () => {
@@ -247,8 +235,6 @@ describe('fetchOpenProPools', () => {
     expect(err.status).toBe(503)
   })
 })
-
-// ─── fetchOpenProPositions ───────────────────────────────────────────
 
 describe('fetchOpenProPositions', () => {
   it('builds the documented per-pool URL with status=open', async () => {
