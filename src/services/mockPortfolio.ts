@@ -222,6 +222,7 @@ export function createMockPortfolioResult(): PortfolioResult {
       outOfRangeCount: 0,
       poolAddresses: [],
       positionCount: 0,
+      failedSources: [],
     }
   }
 
@@ -260,5 +261,6 @@ export function createMockPortfolioResult(): PortfolioResult {
     outOfRangeCount: positions.filter((p) => !p.vm.inRange).length,
     poolAddresses: positions.map((p) => p.poolAddress),
     positionCount: positions.length,
+    failedSources: [],
   }
 }
