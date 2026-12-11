@@ -107,9 +107,10 @@ describe('computePositionViewData', () => {
       pnlData: null,
     })
 
-    expect(vm.totalValue).toBe('$0.00')
+    expect(vm.totalValue).toBe('—')
     expect(vm.unrealizedFeesDisplay).toBe('-')
     expect(vm.claimedFeesDisplay).toBe('-')
+    expect(vm.currentPrice).toBe('—')
   })
 
   it('computes total value from position amounts', () => {
@@ -410,10 +411,11 @@ describe('computePositionViewData', () => {
       pnlData: null,
     })
 
-    // With only one token, value calculations return $0.00
-    expect(vm.totalValue).toBe('$0.00')
+    // With only one token, value calculations are unavailable, not zero
+    expect(vm.totalValue).toBe('—')
+    expect(vm.currentPrice).toBe('—')
     expect(vm.unrealizedFeesDisplay).toBe('-')
-    expect(vm.unrealizedFeesValue).toBe('$0.00')
+    expect(vm.unrealizedFeesValue).toBe('—')
     expect(vm.liquidityShape).toBeNull()
   })
 })

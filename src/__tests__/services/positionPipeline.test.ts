@@ -343,8 +343,8 @@ describe('PositionPipeline', () => {
       // Token info is null when fetch fails
       expect(result.positions[0].tokenXInfo).toBeNull()
       expect(result.positions[0].tokenYInfo).toBeNull()
-      // Values fall back to $0.00
-      expect(result.positions[0].vm.totalValue).toBe('$0.00')
+      // Values are unavailable, not zero
+      expect(result.positions[0].vm.totalValue).toBe('—')
     })
 
     it.each(['number', 'string'])('renders API uPnL without a Helius key (wire: %s)', async (wireType) => {

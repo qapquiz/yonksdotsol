@@ -242,8 +242,9 @@ function classicViewModel(input: ClassicComputeInput): PositionViewModel {
 
   const hasTokenData = tokenXInfo !== null && tokenYInfo !== null
 
-  const totalValue =
-    positionData && hasTokenData
+  const totalValue = !hasTokenData
+    ? '—'
+    : positionData
       ? formatUSD(
           calculateTokenPairUSD(
             BigInt(positionData.totalXAmount),
@@ -259,7 +260,7 @@ function classicViewModel(input: ClassicComputeInput): PositionViewModel {
   const currentPrice =
     tokenXInfo && tokenYInfo
       ? formatPriceUSD(tokenXInfo.price_info.price_per_token / tokenYInfo.price_info.price_per_token)
-      : '$0.00'
+      : '—'
 
   const unrealizedFeesDisplay =
     tokenXInfo && tokenYInfo && positionData
@@ -271,6 +272,8 @@ function classicViewModel(input: ClassicComputeInput): PositionViewModel {
       ? `${formatTokenAmount(positionData.totalClaimedFeeXAmount.toString(), tokenXInfo.decimals)} ${tokenXInfo.symbol} / ${formatTokenAmount(positionData.totalClaimedFeeYAmount.toString(), tokenYInfo.decimals)} ${tokenYInfo.symbol}`
       : '-'
 
+  const unavailableFees = hasTokenData ? '$0.00' : '—'
+
   const unrealizedFeesValue =
     tokenXInfo && tokenYInfo && positionData
       ? formatUSD(
@@ -281,7 +284,7 @@ function classicViewModel(input: ClassicComputeInput): PositionViewModel {
             tokenYInfo,
           ),
         )
-      : '$0.00'
+      : unavailableFees
 
   const claimedFeesValue =
     tokenXInfo && tokenYInfo && positionData
@@ -293,7 +296,7 @@ function classicViewModel(input: ClassicComputeInput): PositionViewModel {
             tokenYInfo,
           ),
         )
-      : '$0.00'
+      : unavailableFees
 
   const liquidityShape =
     positionData && tokenXInfo && tokenYInfo
