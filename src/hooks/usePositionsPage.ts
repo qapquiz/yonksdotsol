@@ -3,10 +3,10 @@ import { AppState } from 'react-native'
 import { env } from '../config/env'
 import { Observe } from '../observe'
 import { createMockPortfolioResult, MOCK_SOL_USD_PRICE } from '../services/mockPortfolio'
-import { createPositionPipeline, type PortfolioResult } from '../services/positionPipeline'
+import { createPositionPipeline, type PortfolioResult, type Protocol } from '../services/positionPipeline'
 import { getCurrentSolUsdPrice } from '../services/solPrice'
 
-export type { ResolvedPosition, PortfolioSummaryData } from '../services/positionPipeline'
+export type { ResolvedPosition, PortfolioSummaryData, Protocol } from '../services/positionPipeline'
 
 export interface PositionsPageResult {
   /** Fully resolved position view models (token data + PnL baked in) */
@@ -21,6 +21,8 @@ export interface PositionsPageResult {
   poolAddresses: string[]
   /** Total position count */
   positionCount: number
+  /** Protocols whose load rejected; the loaded positions are still shown */
+  failedSources: Protocol[]
   /** True during initial skeleton load */
   loading: boolean
   /** True when token prices have been resolved (prevents LegendList blank frame) */
@@ -62,7 +64,10 @@ export function usePositionsPage(walletAddress: string | undefined, walletReady:
     setLoading(false)
     setLoadError(false)
     setLastUpdatedAt(Date.now())
-    setTokenDataReady(res.positions.length === 0 || res.positions.some((p) => p.tokenXInfo !== null))
+    // Positions arrive with token info resolved (or deliberately unavailable) —
+    // nothing prices later, so the skeleton lifts on settle even when every
+    // token info is null.
+    setTokenDataReady(true)
   }, [])
 
   const handleLoadFailure = useCallback((error: unknown) => {
@@ -166,6 +171,7 @@ export function usePositionsPage(walletAddress: string | undefined, walletReady:
         outOfRangeCount: 0,
         poolAddresses: [],
         positionCount: 0,
+        failedSources: [],
         loading: false,
         tokenDataReady: true,
         loadError: false,
@@ -183,6 +189,7 @@ export function usePositionsPage(walletAddress: string | undefined, walletReady:
       outOfRangeCount: mockPortfolio.outOfRangeCount,
       poolAddresses: mockPortfolio.poolAddresses,
       positionCount: mockPortfolio.positionCount,
+      failedSources: mockPortfolio.failedSources,
       loading: false,
       tokenDataReady: true,
       loadError: false,
@@ -201,6 +208,7 @@ export function usePositionsPage(walletAddress: string | undefined, walletReady:
     outOfRangeCount: result?.outOfRangeCount ?? 0,
     poolAddresses: result?.poolAddresses ?? [],
     positionCount: result?.positionCount ?? 0,
+    failedSources: result?.failedSources ?? [],
     loading,
     loadError,
     tokenDataReady,
