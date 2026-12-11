@@ -1,7 +1,8 @@
 import { PositionBinData, type PositionData } from '@meteora-ag/dlmm'
-import type { PositionPnLData } from '../../services/dlmmApi'
+import type { PositionPnLData, UnrealizedPnL } from '../../services/dlmmApi'
+import type { ProPositionPnL, ProTickRange } from '../../services/dlmmProApi'
 import type { TokenInfo } from '../../tokens'
-import { formatTokenAmount, formatUSD, parseFeePerTvl24h } from './formatters'
+import { formatDecimalTokenAmount, formatPriceUSD, formatTokenAmount, formatUSD, parseFeePerTvl24h } from './formatters'
 
 export interface ChartBinData {
   binId: number
@@ -24,6 +25,8 @@ export interface LiquidityShape {
     tokenY: number
   }
   currentActiveId: number
+  /** 'bin' for classic positions, 'tick' for DLMM Pro ranges */
+  unit: 'bin' | 'tick'
 }
 
 export interface PositionViewModel {
@@ -50,15 +53,29 @@ export interface PositionViewModel {
   feesTvl24h: number | null
 }
 
-export interface ComputePositionViewDataInput {
-  positionData: PositionData | undefined
-  activeId: number
+export interface PositionContext {
   positionAddress: string
   poolAddress: string
   tokenXInfo: TokenInfo | null
   tokenYInfo: TokenInfo | null
+}
+
+export interface ClassicComputeInput extends PositionContext {
+  protocol: 'dlmm'
+  positionData: PositionData | undefined
+  activeId: number
   pnlData: PositionPnLData | null
 }
+
+export interface ProComputeInput extends PositionContext {
+  protocol: 'dlmm-pro'
+  ranges: ProTickRange[]
+  tickCurrentId: number
+  poolPrice: number
+  pnlData: ProPositionPnL
+}
+
+export type ComputeViewInput = ClassicComputeInput | ProComputeInput
 
 /** Normalize API decimals at the view-model boundary; unavailable values must not become zero. */
 function parsePnlNumber(value: string | number | null | undefined): number | null {
@@ -149,6 +166,66 @@ function generateLiquidityShape(
     binDistribution,
     tokenTotals,
     currentActiveId,
+    unit: 'bin',
+  }
+}
+
+function generateProLiquidityShape(
+  ranges: ProTickRange[],
+  tickCurrentId: number,
+  unrealizedPnl: UnrealizedPnL,
+  positionAddress: string,
+  poolAddress: string,
+): LiquidityShape {
+  const sortedRanges = [...ranges].sort((a, b) => a.minPrice - b.minPrice)
+  const totalLiquidity = ranges.reduce((sum, range) => sum + range.liquidity, 0)
+  const valueUsd = Number(unrealizedPnl.balances)
+  const tokenXUsd = Number(unrealizedPnl.balanceTokenX.usd)
+  const tokenYUsd = Number(unrealizedPnl.balanceTokenY.usd)
+
+  const containingLiquidity = ranges.reduce((sum, range) => {
+    return range.lowerTickId <= tickCurrentId && tickCurrentId < range.upperTickId ? sum + range.liquidity : sum
+  }, 0)
+
+  const binDistribution = sortedRanges.map((range): ChartBinData => {
+    const bar: ChartBinData = {
+      binId: range.lowerTickId,
+      positionXAmountInSOL: 0,
+      positionYAmountInSOL: 0,
+      price: range.minPrice,
+    }
+    if (totalLiquidity <= 0) return bar
+    if (range.lowerTickId >= tickCurrentId) {
+      bar.positionXAmountInSOL = (valueUsd * range.liquidity) / totalLiquidity
+    } else if (range.upperTickId <= tickCurrentId) {
+      bar.positionYAmountInSOL = (valueUsd * range.liquidity) / totalLiquidity
+    } else if (containingLiquidity > 0) {
+      bar.positionXAmountInSOL = (tokenXUsd * range.liquidity) / containingLiquidity
+      bar.positionYAmountInSOL = (tokenYUsd * range.liquidity) / containingLiquidity
+    }
+    return bar
+  })
+
+  const tokenTotals = binDistribution.reduce(
+    (acc, bin) => ({
+      tokenX: acc.tokenX + bin.positionXAmountInSOL,
+      tokenY: acc.tokenY + bin.positionYAmountInSOL,
+    }),
+    { tokenX: 0, tokenY: 0 },
+  )
+
+  return {
+    positionAddress,
+    pairAddress: poolAddress,
+    binRange: {
+      minBinId: ranges.length > 0 ? Math.min(...ranges.map((range) => range.lowerTickId)) : 0,
+      maxBinId: ranges.length > 0 ? Math.max(...ranges.map((range) => range.upperTickId)) : 0,
+      totalBins: ranges.length,
+    },
+    binDistribution,
+    tokenTotals,
+    currentActiveId: tickCurrentId,
+    unit: 'tick',
   }
 }
 
@@ -156,7 +233,11 @@ function generateLiquidityShape(
  * Pure function: transforms raw position data + token info + PnL into
  * a display-ready view model. No side effects, no store access.
  */
-export function computePositionViewData(input: ComputePositionViewDataInput): PositionViewModel {
+export function computePositionViewData(input: ComputeViewInput): PositionViewModel {
+  return input.protocol === 'dlmm-pro' ? proViewModel(input) : classicViewModel(input)
+}
+
+function classicViewModel(input: ClassicComputeInput): PositionViewModel {
   const { positionData, activeId, positionAddress, poolAddress, tokenXInfo, tokenYInfo, pnlData } = input
 
   const hasTokenData = tokenXInfo !== null && tokenYInfo !== null
@@ -177,10 +258,7 @@ export function computePositionViewData(input: ComputePositionViewDataInput): Po
 
   const currentPrice =
     tokenXInfo && tokenYInfo
-      ? `$${(tokenXInfo.price_info.price_per_token / tokenYInfo.price_info.price_per_token).toLocaleString('en-US', {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 4,
-        })}`
+      ? formatPriceUSD(tokenXInfo.price_info.price_per_token / tokenYInfo.price_info.price_per_token)
       : '$0.00'
 
   const unrealizedFeesDisplay =
@@ -242,6 +320,50 @@ export function computePositionViewData(input: ComputePositionViewDataInput): Po
     liquidityShape,
     pnlSol: parsePnlNumber(pnlData?.pnlSol),
     pnlSolPctChange: parsePnlNumber(pnlData?.pnlSolPctChange),
+    feesTvl24h,
+  }
+}
+
+function proViewModel(input: ProComputeInput): PositionViewModel {
+  const { ranges, tickCurrentId, poolPrice, positionAddress, poolAddress, tokenXInfo, tokenYInfo, pnlData } = input
+  const unrealizedPnl = pnlData.unrealizedPnl
+  const hasTokenData = tokenXInfo !== null && tokenYInfo !== null
+
+  const inRange = ranges.some((range) => range.lowerTickId <= tickCurrentId && tickCurrentId < range.upperTickId)
+
+  const totalValue = formatUSD(Number(unrealizedPnl.balances))
+
+  const currentPrice = formatPriceUSD(poolPrice)
+
+  const unrealizedFeesDisplay = hasTokenData
+    ? `${formatDecimalTokenAmount(unrealizedPnl.unclaimedFeeTokenX.amount, tokenXInfo.decimals)} ${tokenXInfo.symbol} / ${formatDecimalTokenAmount(unrealizedPnl.unclaimedFeeTokenY.amount, tokenYInfo.decimals)} ${tokenYInfo.symbol}`
+    : '-'
+
+  const claimedFeesDisplay = hasTokenData
+    ? `${formatDecimalTokenAmount(pnlData.allTimeFees.tokenX.amount, tokenXInfo.decimals)} ${tokenXInfo.symbol} / ${formatDecimalTokenAmount(pnlData.allTimeFees.tokenY.amount, tokenYInfo.decimals)} ${tokenYInfo.symbol}`
+    : '-'
+
+  const unrealizedFeesValue = formatUSD(
+    Number(unrealizedPnl.unclaimedFeeTokenX.usd) + Number(unrealizedPnl.unclaimedFeeTokenY.usd),
+  )
+
+  const claimedFeesValue = formatUSD(Number(pnlData.allTimeFees.total.usd))
+
+  const liquidityShape = generateProLiquidityShape(ranges, tickCurrentId, unrealizedPnl, positionAddress, poolAddress)
+
+  const feesTvl24h = parseFeePerTvl24h(pnlData.feePerTvl24h)
+
+  return {
+    totalValue,
+    inRange,
+    currentPrice,
+    unrealizedFeesDisplay,
+    claimedFeesDisplay,
+    unrealizedFeesValue,
+    claimedFeesValue,
+    liquidityShape,
+    pnlSol: parsePnlNumber(pnlData.pnlSol),
+    pnlSolPctChange: parsePnlNumber(pnlData.pnlSolPctChange),
     feesTvl24h,
   }
 }

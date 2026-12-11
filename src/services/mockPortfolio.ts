@@ -81,6 +81,7 @@ function buildLiquidityShape(
     binDistribution,
     tokenTotals: { tokenX: tokenXTotal, tokenY: tokenYTotal },
     currentActiveId: activeBinId,
+    unit: 'bin',
   }
 }
 

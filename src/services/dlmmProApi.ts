@@ -5,6 +5,9 @@ export const DLMM_PRO_API_BASE = 'https://dlmm-pro.datapi.meteora.ag'
 
 const MAX_PAGES = 10
 
+/** The Pro parser always builds `unrealizedPnl`; `null` is a classic-only shape. */
+export type ProPositionPnL = PositionPnLData & { unrealizedPnl: UnrealizedPnL }
+
 export interface ProTickRange {
   lowerTickId: number
   upperTickId: number
@@ -27,7 +30,7 @@ export interface ProPosition {
   valueUsd: number
   /** unclaimed_fee_token_x.usd + unclaimed_fee_token_y.usd */
   unrealizedFeesUsd: number
-  pnl: PositionPnLData
+  pnl: ProPositionPnL
 }
 
 export interface ProPool {
@@ -147,7 +150,7 @@ function parseProPosition(value: unknown): ProPosition {
   }
   const unrealizedPnl = parseUnrealizedPnl(w.unrealized_pnl, 'position.unrealized_pnl')
 
-  const pnl: PositionPnLData = {
+  const pnl: ProPositionPnL = {
     positionAddress: requireString(w.position_address, 'position.position_address'),
     // Pro carries min/max price per range only; the position spans the union.
     minPrice: String(Math.min(...ranges.map((r) => r.minPrice))),

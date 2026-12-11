@@ -16,6 +16,32 @@ export function formatUsdFromSol(solAmount: number, solUsdPrice: number | null):
   return formatUSD(solAmount * solUsdPrice)
 }
 
+/**
+ * Shared price formatting for view models: "$X,XXX.XX" with up to 4 decimals.
+ */
+export function formatPriceUSD(value: number): string {
+  return `$${value.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  })}`
+}
+
+/**
+ * Format a server-provided human-unit decimal amount (e.g. "3218.830515").
+ * DLMM Pro fee amounts arrive as readable decimal strings, unlike the raw
+ * integer unit strings `formatTokenAmount` expects. Output style matches
+ * `formatTokenAmount`: up to 6 decimals, trailing zeros trimmed.
+ */
+export function formatDecimalTokenAmount(amount: string, decimals: number): string {
+  const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(amount.trim())
+  if (!match) return '0'
+  const digits = `${match[1]}${match[2]}${(match[3] ?? '').padEnd(decimals, '0').slice(0, decimals)}`.replace(
+    /^0+(?=\d)/,
+    '',
+  )
+  return formatTokenAmount(BigInt(digits), decimals)
+}
+
 export function formatTokenAmount(amount: string | bigint, decimals: number): string {
   let amountValue: bigint
   if (typeof amount === 'string') {

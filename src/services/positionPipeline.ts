@@ -195,6 +195,7 @@ export class PositionPipeline {
         const pnlData = poolPositions ? findPositionPnL(poolPositions, positionAddress) : null
 
         const vm = computePositionViewData({
+          protocol: 'dlmm',
           positionData,
           activeId,
           positionAddress,
