@@ -25,8 +25,8 @@ export interface PositionsPageResult {
   failedSources: Protocol[]
   /** True during initial skeleton load */
   loading: boolean
-  /** True when token prices have been resolved (prevents LegendList blank frame) */
-  tokenDataReady: boolean
+  /** True once the first portfolio load for this wallet has settled */
+  loadSettled: boolean
   /** Live SOL→USD price for the SOL/USD display toggle; null while loading or on failure */
   solUsdPrice: number | null
   /** Epoch ms of the last successful portfolio load (initial, pull, or silent auto-refresh) */
@@ -53,7 +53,7 @@ export function usePositionsPage(walletAddress: string | undefined, walletReady:
 
   const [result, setResult] = useState<PortfolioResult | null>(null)
   const [loading, setLoading] = useState(true)
-  const [tokenDataReady, setTokenDataReady] = useState(false)
+  const [loadSettled, setLoadSettled] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null)
   const [solUsdPrice, setSolUsdPrice] = useState<number | null>(env.devMock ? MOCK_SOL_USD_PRICE : null)
@@ -67,7 +67,7 @@ export function usePositionsPage(walletAddress: string | undefined, walletReady:
     // Positions arrive with token info resolved (or deliberately unavailable) —
     // nothing prices later, so the skeleton lifts on settle even when every
     // token info is null.
-    setTokenDataReady(true)
+    setLoadSettled(true)
   }, [])
 
   const handleLoadFailure = useCallback((error: unknown) => {
@@ -90,7 +90,7 @@ export function usePositionsPage(walletAddress: string | undefined, walletReady:
     }
 
     if (currentAddress !== null && currentAddress !== prevAddress) {
-      setTokenDataReady(false)
+      setLoadSettled(false)
       setLoading(true)
       setResult(null)
       setLastUpdatedAt(null)
@@ -116,7 +116,7 @@ export function usePositionsPage(walletAddress: string | undefined, walletReady:
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setLoading(false)
       setLoadError(false)
-      setTokenDataReady(true)
+      setLoadSettled(true)
     }
   }, [walletReady, walletAddress])
 
@@ -173,7 +173,7 @@ export function usePositionsPage(walletAddress: string | undefined, walletReady:
         positionCount: 0,
         failedSources: [],
         loading: false,
-        tokenDataReady: true,
+        loadSettled: true,
         loadError: false,
         solUsdPrice,
         lastUpdatedAt: null,
@@ -191,7 +191,7 @@ export function usePositionsPage(walletAddress: string | undefined, walletReady:
       positionCount: mockPortfolio.positionCount,
       failedSources: mockPortfolio.failedSources,
       loading: false,
-      tokenDataReady: true,
+      loadSettled: true,
       loadError: false,
       solUsdPrice,
       lastUpdatedAt: MOCK_LOADED_AT,
@@ -211,7 +211,7 @@ export function usePositionsPage(walletAddress: string | undefined, walletReady:
     failedSources: result?.failedSources ?? [],
     loading,
     loadError,
-    tokenDataReady,
+    loadSettled,
     solUsdPrice,
     lastUpdatedAt,
     refresh,

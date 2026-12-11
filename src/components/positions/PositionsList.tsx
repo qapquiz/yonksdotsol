@@ -22,7 +22,7 @@ interface PositionsListProps {
   loading: boolean
   /** True when the portfolio load failed with nothing on screen — shows the retry UI */
   loadError: boolean
-  tokenDataReady: boolean
+  loadSettled: boolean
   /** Live SOL→USD price for the SOL/USD display toggle */
   solUsdPrice: number | null
   /** Epoch ms of the last successful load; null hides the freshness stamp — and it's
@@ -42,7 +42,7 @@ export default function PositionsList({
   failedSources,
   loading,
   loadError,
-  tokenDataReady,
+  loadSettled,
   solUsdPrice,
   lastUpdatedAt,
   walletReady,
@@ -121,7 +121,7 @@ export default function PositionsList({
     ],
   )
 
-  const showSkeleton = !walletReady || !tokenDataReady || (positions.length === 0 && loading)
+  const showSkeleton = !walletReady || !loadSettled || (positions.length === 0 && loading)
   const showEmpty = walletReady && !loading && positions.length === 0
 
   const handleRetry = useCallback(() => refresh(), [refresh])
