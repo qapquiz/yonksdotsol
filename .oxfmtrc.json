@@ -16,6 +16,7 @@
     "/tmp",
     "pnpm-lock.yaml",
     "/src/uniwind-types.d.ts",
-    "/plans"
+    "/plans",
+    "docs/raw/*.json"
   ]
 }
