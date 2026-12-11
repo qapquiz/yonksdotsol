@@ -1,6 +1,6 @@
 import { PositionBinData, type PositionData } from '@meteora-ag/dlmm'
-import type { PositionPnLData, TokenAmount, UnrealizedPnL } from '../../services/dlmmApi'
-import type { ProTickRange } from '../../services/dlmmProApi'
+import type { PositionPnLData, UnrealizedPnL } from '../../services/dlmmApi'
+import type { ProPositionPnL, ProTickRange } from '../../services/dlmmProApi'
 import type { TokenInfo } from '../../tokens'
 import { formatDecimalTokenAmount, formatPriceUSD, formatTokenAmount, formatUSD, parseFeePerTvl24h } from './formatters'
 
@@ -72,23 +72,10 @@ export interface ProComputeInput extends PositionContext {
   ranges: ProTickRange[]
   tickCurrentId: number
   poolPrice: number
-  pnlData: PositionPnLData
+  pnlData: ProPositionPnL
 }
 
 export type ComputeViewInput = ClassicComputeInput | ProComputeInput
-
-const ZERO_TOKEN_AMOUNT: TokenAmount = { amount: '0', amountSol: null, usd: '0' }
-
-const ZERO_UNREALIZED_PNL: UnrealizedPnL = {
-  balances: 0,
-  balancesSol: null,
-  balanceTokenX: ZERO_TOKEN_AMOUNT,
-  balanceTokenY: ZERO_TOKEN_AMOUNT,
-  unclaimedFeeTokenX: ZERO_TOKEN_AMOUNT,
-  unclaimedFeeTokenY: ZERO_TOKEN_AMOUNT,
-  unclaimedRewardTokenX: ZERO_TOKEN_AMOUNT,
-  unclaimedRewardTokenY: ZERO_TOKEN_AMOUNT,
-}
 
 /** Normalize API decimals at the view-model boundary; unavailable values must not become zero. */
 function parsePnlNumber(value: string | number | null | undefined): number | null {
@@ -343,7 +330,7 @@ function classicViewModel(input: ClassicComputeInput): PositionViewModel {
 
 function proViewModel(input: ProComputeInput): PositionViewModel {
   const { ranges, tickCurrentId, poolPrice, positionAddress, poolAddress, tokenXInfo, tokenYInfo, pnlData } = input
-  const unrealizedPnl = pnlData.unrealizedPnl ?? ZERO_UNREALIZED_PNL
+  const unrealizedPnl = pnlData.unrealizedPnl
   const hasTokenData = tokenXInfo !== null && tokenYInfo !== null
 
   const inRange = ranges.some((range) => range.lowerTickId <= tickCurrentId && tickCurrentId < range.upperTickId)

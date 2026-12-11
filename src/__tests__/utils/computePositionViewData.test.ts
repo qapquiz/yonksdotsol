@@ -3,7 +3,7 @@ import { readFileSync } from 'fs'
 import { resolve } from 'path'
 import type { PositionPnLData } from '../../services/dlmmApi'
 import type { PositionBinData, PositionData } from '@meteora-ag/dlmm'
-import { parseProPositions, type ProTickRange } from '../../services/dlmmProApi'
+import { parseProPositions, type ProPositionPnL, type ProTickRange } from '../../services/dlmmProApi'
 import { computePositionViewData } from '../../utils/positions/computePositionViewData'
 import { formatUSD } from '../../utils/positions/formatters'
 import type { TokenInfo } from '../../tokens'
@@ -442,7 +442,7 @@ describe('computePositionViewData · DLMM Pro input', () => {
     }
   }
 
-  function proPnl(overrides: Partial<PositionPnLData> = {}): PositionPnLData {
+  function proPnl(overrides: Partial<Omit<PositionPnLData, 'unrealizedPnl'>> = {}): ProPositionPnL {
     return {
       positionAddress: 'pro-pos',
       minPrice: '0.5',
@@ -478,7 +478,7 @@ describe('computePositionViewData · DLMM Pro input', () => {
   function proInput(
     ranges: ProTickRange[],
     tickCurrentId: number,
-    pnlData: PositionPnLData,
+    pnlData: ProPositionPnL,
     tokenXInfo: TokenInfo | null = mockTokenX,
     tokenYInfo: TokenInfo | null = mockTokenY,
   ) {
@@ -503,7 +503,7 @@ describe('computePositionViewData · DLMM Pro input', () => {
 
     const vm = computePositionViewData(proInput(parsed.currentRanges, pool.pool.tick_current_id, parsed.pnl))
 
-    const unrealizedPnl = parsed.pnl.unrealizedPnl!
+    const unrealizedPnl = parsed.pnl.unrealizedPnl
     expect(vm.inRange).toBe(true)
     expect(vm.totalValue).toBe(formatUSD(unrealizedPnl.balances))
 
@@ -562,7 +562,7 @@ describe('computePositionViewData · DLMM Pro input', () => {
     const pool = poolsFixture.data.find((entry) => entry.pool_address === parsed.poolAddress) as {
       pool: { tick_current_id: number; pool_price: number }
     }
-    const unrealizedPnl = parsed.pnl.unrealizedPnl!
+    const unrealizedPnl = parsed.pnl.unrealizedPnl
 
     const vm = computePositionViewData(
       proInput(parsed.currentRanges, pool.pool.tick_current_id, parsed.pnl, null, null),
