@@ -7,11 +7,8 @@
  * EXPO_PUBLIC_DEV_MOCK flag is explicitly set.
  *
  * The UI layer (PositionCard, PortfolioSummary, LiquidityBarChart) only
- * consumes `vm`, `tokenXInfo`, `tokenYInfo` and the summary fields — never
- * the raw `PositionInfo` — so the on-chain `position` field is stubbed.
+ * consumes `vm`, `tokenXInfo`, `tokenYInfo` and the summary fields.
  */
-import type { PositionInfo } from '@meteora-ag/dlmm'
-
 import { env } from '../config/env'
 import { WRAPPED_SOL_MINT } from '../tokens'
 import type { PortfolioResult, ResolvedPosition } from './positionPipeline'
@@ -203,14 +200,13 @@ function resolveMockPosition(def: MockPositionDef): ResolvedPosition {
 
   return {
     id: def.id,
+    protocol: 'dlmm',
+    positionAddress: def.id,
     poolAddress: def.pairAddress,
     tokenXMint: def.tokenX.mint,
     tokenYMint: def.tokenY.mint,
     tokenXInfo: def.tokenX,
     tokenYInfo: def.tokenY,
-    // Raw on-chain object is never read by the UI layer — stubbed for the mock.
-    position: {} as PositionInfo,
-    lbPositionIndex: 0,
     vm: { ...def.vm, liquidityShape },
   }
 }

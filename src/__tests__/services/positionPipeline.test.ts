@@ -414,6 +414,56 @@ describe('PositionPipeline', () => {
     })
   })
 
+  describe('position identity', () => {
+    it('uses the position address as the id, distinct for two positions in one pool', async () => {
+      const positionData = {
+        totalXAmount: '1000000000',
+        totalYAmount: '1000000',
+        lowerBinId: 40,
+        upperBinId: 60,
+        positionBinData: [],
+        feeX: { toString: () => '0' },
+        feeY: { toString: () => '0' },
+        totalClaimedFeeXAmount: { toString: () => '0' },
+        totalClaimedFeeYAmount: { toString: () => '0' },
+      }
+      const mockPosition = {
+        publicKey: { toString: () => 'pool-pubkey', toBase58: () => 'pool-pubkey' },
+        tokenX: { mint: { address: { toBase58: () => MOCK_TOKEN_X.mint } } },
+        tokenY: { mint: { address: { toBase58: () => MOCK_TOKEN_Y.mint } } },
+        lbPair: { activeId: 50 },
+        lbPairPositionsData: [
+          { publicKey: { toBase58: () => 'pos-addr-0' }, positionData },
+          { publicKey: { toBase58: () => 'pos-addr-1' }, positionData },
+        ],
+      }
+
+      const positionsMap = new Map([['pool1', mockPosition as any]])
+      const DLMM = await import('@meteora-ag/dlmm')
+      vi.mocked(DLMM.default.getAllLbPairPositionsByUser).mockResolvedValue(positionsMap)
+
+      const { fetchTokensFromRpc } = await import('../../tokens')
+      vi.mocked(fetchTokensFromRpc).mockResolvedValue(
+        new Map([
+          [MOCK_TOKEN_X.mint, MOCK_TOKEN_X as any],
+          [MOCK_TOKEN_Y.mint, MOCK_TOKEN_Y as any],
+        ]),
+      )
+
+      pipeline = createPositionPipeline({ cache })
+
+      const result = await pipeline.loadPortfolio('wallet1')
+
+      expect(result.positions).toHaveLength(2)
+      for (const position of result.positions) {
+        expect(position.id).toBe(position.positionAddress)
+        expect(position.protocol).toBe('dlmm')
+      }
+      expect(new Set(result.positions.map((p) => p.id)).size).toBe(2)
+      expect(result.positions.map((p) => p.id)).toEqual(['pos-addr-0', 'pos-addr-1'])
+    })
+  })
+
   describe('invalidateWallet', () => {
     it('clears cached data for the given wallet', async () => {
       // Pre-populate cache with wallet-specific data
