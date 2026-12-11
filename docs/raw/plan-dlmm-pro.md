@@ -10,6 +10,10 @@ Levers, kept outside the repo in `~/.local/share/yonks-live/`. `live-pipeline.sh
 
 Evidence base. Plan written 2026-12-11 against `dev` at `74dd520`. REST shapes below come from live responses in `docs/raw/pro-pos.json` and `docs/raw/pro-pools.json` (wallet `8dBk…BuGc`, 4 open Pro positions). SDK facts come from a scratch install of `@meteora-ag/dlmm-pro-sdk@0.1.4` beside `@meteora-ag/dlmm@1.9.14`. Codebase facts come from a read-only sweep, file list in the PR sections.
 
+## Waiting on you
+
+#18 is P4a and #19 is P4b. Each carries an independent PASS+NOTES at its head, and each changes what you see, so neither merges before you look. Merge #18 first. #19 is stacked on it and moves to `dev` on its own when the #18 branch is deleted. After both land, P5 and P6 follow.
+
 ## Settled by running
 
 | Fork                                                | Answer                                                                                                                                                                                                                 | Evidence                                                               |
