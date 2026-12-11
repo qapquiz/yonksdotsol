@@ -2,7 +2,7 @@
 
 **Goal.** A wallet with DLMM Pro positions sees them in the Yonks list, the summary, the out-of-range alerts and the Android widgets, next to its classic DLMM positions, with the same fields.
 
-Status. Go given 2026-12-11 on the four defaults in the decisions section. Pro runs on its own. Nothing waits on the older fix plan in `plan-review-fixes.md`. P1 landed as #15 (`65c1240`) and P2 as #16 (`da8c78b`), each on an independent PASS+NOTES.
+Status. Go given 2026-12-11 on the four defaults in the decisions section. Pro runs on its own. Nothing waits on the older fix plan in `plan-review-fixes.md`. P1 landed as #15 (`65c1240`), P2 as #16 (`da8c78b`) and P3 as #17 (`82b187b`), each on an independent PASS+NOTES.
 
 Found while verifying P1, 2026-12-11. With the public RPC in your `.env`, `loadPortfolio` rejects for every wallet that holds positions. `getAsset` for wSOL returns `token_info` with `decimals`, `supply` and `token_program`, and no `price_info` (measured, curl). `fetchTokenFromRpc` copies that through, so `price_info` is `undefined`, and `calculateTokenPairUSD` throws on `price_info.price_per_token` (measured, real-data run). This is trunk behaviour and not P1's. Pro is not exposed to it, because Pro value and fees come from the Pro API. Classic is. P4 carries the fix.
 
@@ -27,13 +27,13 @@ Decision. REST is the only read path for DLMM Pro. No new dependency. The SDK st
 
 ## What changes for the user
 
-| Today                                                  | After                                                                       |
-| ------------------------------------------------------ | --------------------------------------------------------------------------- |
-| A wallet with Pro positions sees only its classic ones | Pro positions appear in the same list, sorted by value with the rest        |
-| Card copy says "bins" and "Active bin"                 | Pro cards say "ranges" and "Active tick". Classic copy unchanged            |
-| Pool link opens the classic DLMM UI URL                | Pro cards link to the Pro pool page on `app.meteora.ag`                     |
-| No PnL for Pro positions                               | uPnL, 24h fees/TVL and unclaimed fees show, from the same fields as classic |
-| Widget bar chart assumes unit-spaced bins              | Pro ranges are drawn as one bar per range, marker at the active tick        |
+| Today                                                  | After                                                                                      |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| A wallet with Pro positions sees only its classic ones | Pro positions appear after the classic ones in the same list. The list is not sorted today |
+| Card copy says "bins" and "Active bin"                 | Pro cards say "ranges" and "Active tick". Classic copy unchanged                           |
+| Pool link opens the classic DLMM UI URL                | Pro cards carry no pool link, because no public page renders a Pro pool today              |
+| No PnL for Pro positions                               | uPnL, 24h fees/TVL and unclaimed fees show, from the same fields as classic                |
+| Widget bar chart assumes unit-spaced bins              | Pro ranges are drawn as one bar per range, marker at the active tick                       |
 
 ## PRs in landing order
 
@@ -44,13 +44,14 @@ All branch from trunk (`dev`). Pro takes its value and fee numbers from the Pro 
 | P1 Neutral position | trunk         | none      | no           | `positionPipeline.ts`, `positionWidgetData.ts`, `mockPortfolio.ts`, `positionPipeline.test.ts`, `positionLiquidityWidget.test.tsx`                                        |
 | P2 Pro transport    | trunk         | none      | no           | `dlmmProApi.ts` (new), `dlmmProApi.test.ts` (new), `src/__tests__/fixtures/dlmm-pro/*` (new)                                                                              |
 | P3 Pro view model   | trunk         | P1, P2    | no           | `computePositionViewData.ts`, `computePositionViewData.test.ts`, `formatters.ts`                                                                                          |
-| P4 Pro in pipeline  | trunk         | P3        | **yes**      | `positionPipeline.ts`, `positionPipeline.test.ts`, `mockPortfolio.ts`, `links.ts`, `PositionHeader.tsx`, `PositionCard.tsx`, `LiquidityBarChart.tsx`, `liquidityGraph.ts` |
-| P5 Pro OHLCV        | trunk         | P4        | no           | `ohlcv.ts`, `usePoolOhlcv.ts`, `ohlcv.test.ts`                                                                                                                            |
+| P4a Pro in pipeline | trunk         | P3        | **yes**      | `positionPipeline.ts`, `positionPipeline.test.ts`, `mockPortfolio.ts`, `links.ts`, `PositionHeader.tsx`, `PositionCard.tsx`, `LiquidityBarChart.tsx`, `liquidityGraph.ts` |
+| P4b Pro card        | trunk         | P4a       | **yes**      | `PositionHeader.tsx`, `PositionCard.tsx`, `LiquidityBarChart.tsx`, `liquidityGraph.ts`, `computePositionViewData.ts`, `positionLiquidityWidget.test.tsx`                  |
+| P5 Pro OHLCV        | trunk         | P4b       | no           | `ohlcv.ts`, `usePoolOhlcv.ts`, `ohlcv.test.ts`                                                                                                                            |
 | P6 Docs             | trunk         | P5        | no           | `docs/wiki/*`, `UBIQUITOUS_LANGUAGE.md`, `AGENTS.md`, `CHANGELOG.md`                                                                                                      |
 
 Independent and parallel: P1 and P2. They share no file. P3 waits for both. P1 is the only PR that is pure subtraction.
 
-Review gated: P4. It is the only PR that puts a new protocol on screen.
+Review gated: P4a and P4b. They put a new protocol on screen, and they change what an unpriced classic card shows.
 
 ## PR-P1 · Neutral position
 
@@ -162,33 +163,37 @@ A typed fetch layer for the two wallet routes, in the shape `dlmmApi.ts` already
 - [ ] **Live.** One `bun -e` run feeds live Pro positions and pools through the function, and prints `totalValue`, `inRange`, bar count and `currentActiveId` for each.
 - [ ] **Perf.** n/a. At most 45 entries, under `MAX_CHART_BINS` 100, so `downsampleChartBins` never runs for Pro.
 
-## PR-P4 · Pro in pipeline and on screen
+## PR-P4a · Pro in the pipeline
 
-- [ ] **Depends on.** P3.
-- [ ] **Files.** `src/services/positionPipeline.ts`, `src/services/mockPortfolio.ts`, `src/utils/links.ts`, `src/components/positions/PositionHeader.tsx`, `src/components/positions/PositionCard.tsx`, `src/components/positions/LiquidityBarChart.tsx`, `src/widgets/liquidityGraph.ts`, `src/__tests__/services/positionPipeline.test.ts`, `src/__tests__/widgets/positionLiquidityWidget.test.tsx, `src/tokens/index.ts`, `src/hooks/usePositionsPage.ts`, `src/components/positions/PositionsList.tsx`.
-- [ ] **Data shape.** `loadPortfolio` runs two sources and concatenates.
+The pipeline half. A wallet's Pro positions reach the list, classic survives the public RPC, and a failed half is named.
 
-  ```ts
-  const [classic, pro] = await Promise.allSettled([
-    this.loadClassic(wallet), // the body that exists today
-    this.loadPro(wallet), // fetchOpenProPools, then fetchOpenProPositions per pool, then tokens.getPrices on the mints
-  ])
-  ```
+- [ ] **Depends on.** P3. Landed.
+- [ ] **Files.** `positionPipeline.ts`, `positionPipeline.test.ts`, `src/tokens/index.ts`, `tokens/index.test.ts`, `computePositionViewData.ts` and its test for the classic dashes, `usePositionsPage.ts`, `usePositionsPage.test.ts` (new), `PositionsList.tsx`, `app/index.tsx`, `mockPortfolio.ts`.
+- [ ] **Data shape.** `PortfolioResult.failedSources: Protocol[]`. `loadPortfolio` runs the classic source and the Pro source under `Promise.allSettled`. A rejected source yields no positions and adds its protocol to `failedSources`. Classic is listed first, then Pro. Pro pools and positions are cached under keys that end in the wallet address. The summary aggregates both PnLs.
+- [ ] **Classic tolerance.** Three changes. (1) A token with no `symbol` or no finite `price_info.price_per_token` rejects at the boundary, so the position has null token info instead of a crash. (2) With null token info a classic card shows `—` for value and price, and not `$0.00`. (3) `tokenDataReady` is true once a load settles, because positions arrive with their token info attached.
+- [ ] **The one change.** A wallet's Pro positions are on the list, and classic ones stay on it on the public RPC.
+- [ ] **Result you see.** Wallet `8dBk…BuGc`. Eight cards, four classic with `—` for value on the public RPC, and four Pro with value, uPnL and fees from the Pro API. When one half fails, one line under the out-of-range line says which, with Retry.
+- [ ] **Unit.** Pipeline. (1) Pro rejects, classic is listed, `failedSources` is `['dlmm-pro']`. (2) Classic rejects, Pro is listed with API values. (3) Both resolve, classic first, and counts and summary cover both. (4) A Pro mint with no token info keeps the API value. (5) A classic token that rejects yields `—` and no rejected load. (6) `invalidateWallet` clears the Pro keys. Tokens. No `price_info` rejects, and no `symbol` rejects. Hook. A settled load with no token infos sets `tokenDataReady`.
+- [ ] **Live.** Real wallet through `live-pipeline.sh`, parent against head. Parent rejects on the public RPC. Head resolves 8 rows, 4 per protocol, each id equal to its position address. Web mock through `web-parity.sh`. 4 cards against 3, with no console error.
+- [ ] **Perf.** Metric: `loadPortfolio` elapsed for that wallet, and request count. Probe: the elapsed line that `live-pipeline.sh` prints. Baseline: parent, measured first. Fails if head is more than 300 ms slower than parent, or if the Pro source makes more than `pools + 2` requests. The two sources run in parallel.
 
-  A rejected source yields `[]` for that protocol and is named in a new `failedSources: Protocol[]` on `PortfolioResult`, so the list can say which part did not load. A silent empty list is not acceptable. Token info for Pro mints goes through the existing `dataServices.tokens.getPrices`, for symbols and decimals. Value and fees come from the API as set in P3, so a mint the RPC cannot price still shows the right value, with a shortened mint as its symbol.
+## PR-P4b · Pro card
 
-  Classic must also stop rejecting the whole load when a token has no price, per the finding at the top of this plan. A token whose `price_info` is missing is unpriced. Its card shows `—` for value and for fees in USD, and the load still resolves. This is the one piece of the older fix plan that this plan needs, because the live box below requires classic cards to render beside Pro ones.
+The look. A Pro card says what it is, and says tick rather than bin.
 
-- [ ] **The one change.** A wallet's Pro positions are on the list.
-- [ ] **Result you see.** Wallet `8dBk…BuGc` connects. Four cards, one per pool, each with a `PRO` tag beside the pair name, value, uPnL, 24h fees/TVL. The chart shows one bar per range with the marker at the active tick. Copy reads "1 range", "Active tick". Tapping the pool name opens the Pro pool on `app.meteora.ag`. Summary total includes them.
-- [ ] **Unit.** `positionPipeline.test.ts`. (1) Classic resolves, Pro rejects, result has classic positions and `hasPnLData` true. (2) Pro resolves, classic rejects, result has Pro positions. (3) Both resolve, the list is sorted by value across protocols. (4) `positionCount` counts both. (5) A Pro mint with no token info still yields a card with the API's value. (6) A classic token with no `price_info` yields a card with `—` and no rejected load. (7) A rejected Pro source sets `failedSources` to `['dlmm-pro']`.
-- [ ] **Live.** Android dev client. Connect that wallet. Pass: 4 Pro cards plus its classic cards, `PRO` tag visible, chart marker inside the bar. Then web mock, `bun run web`, `agent-browser screenshot`, `scripts/palette-check.py` clean, console has no errors. Mock gains one Pro position with three ranges, middle in range.
-- [ ] **Perf.** Metric: time from wallet connect to first card, and request count. Probe: `console.time` around `loadPortfolio` and a count in `requestJson`. Baseline on trunk with this wallet: N classic requests. Number that fails: more than `pools + 2` requests for the Pro source, or first card more than 300 ms slower than trunk on the same network.
-- [ ] **Widget.** `buildLiquidityGraph` in `liquidityGraph.ts` computes bar index from `(binId - minBinId) / totalBins`. With `unit: 'tick'` it indexes bars by position in the array, one bar per range, and places the marker at `(tickCurrentId - minTick) / (maxTick - minTick)`. Verified by the existing `positionLiquidityWidget.test.tsx` with a Pro shape fixture.
+- [ ] **Depends on.** P4a.
+- [ ] **Files.** `PositionHeader.tsx`, `PositionCard.tsx`, `LiquidityBarChart.tsx`, `liquidityGraph.ts`, `computePositionViewData.ts` for one optional field, `positionLiquidityWidget.test.tsx`.
+- [ ] **Data shape.** `ChartBinData` gains `upperId`, an optional exclusive upper tick that the Pro shape builder sets. A bar is active when `lowerId <= tick < upperId`.
+- [ ] **The one change.** A Pro card reads as Pro. A `PRO` tag sits beside the pair name. The chart legend says "Active tick". The widget draws one bar per range by index, puts the marker at the tick's fraction between the lowest and the highest tick, and highlights the bar that contains the tick.
+- [ ] **No link.** Pro cards carry no external link, per decision 3.
+- [ ] **Result you see.** Web mock. The fourth card has the `PRO` tag and "Active tick". Its chart has three bars, with the marker in the middle one.
+- [ ] **Unit.** Widget graph. Three disjoint ranges with the tick in the middle give three bars, and the middle one is primary. A tick in a gap gives no primary bar and a clamped marker. Classic shape output is unchanged.
+- [ ] **Live.** Web mock at 412×2600, head capture from `web-parity.sh`, then `scripts/palette-check.py` clean and no console error. A phone-height capture shows one card only, because the list virtualizes.
+- [ ] **Perf.** n/a. One comparison per bar.
 
 ## PR-P5 · Pro OHLCV
 
-- [ ] **Depends on.** P4.
+- [ ] **Depends on.** P4b.
 - [ ] **Files.** `src/services/ohlcv.ts`, `src/hooks/usePoolOhlcv.ts`, `src/__tests__/services/ohlcv.test.ts`.
 - [ ] **Data shape.** `fetchOhlcv(pool, timeframe, protocol)`. Base URL is chosen by `protocol`. Response shape is identical. Numbers arrive as `number`, the existing `Number()` coercion is a no-op on them.
 - [ ] **The one change.** The price chart on a Pro card renders real candles.
@@ -214,12 +219,11 @@ Decided 2026-12-11, all four on the default.
 
 1. **`PRO` tag.** A small text tag beside the pair name in `app-primary`, in the one sorted list. A separate section was rejected.
 2. **Classic copy.** Pro cards say "range" and "Active tick". Classic cards keep "bin".
-3. **Pool link target.** `https://app.meteora.ag/dlmm-pro/pools/{address}`. The route is not verified. P4's live box checks it, and the link falls back to the classic pool page on a 404.
+3. **Pool link.** The default was refuted on 2026-12-11. `app.meteora.ag/dlmm-pro/pools/{address}` is a 404. `app.meteora.ag/pools/{address}` stays a skeleton and logs `error fetching ammImpl`. `dlmm-pro.meteora.ag` is a 404. Pro cards carry no link until Meteora publishes a page.
 4. **Limit orders.** Pro has on-chain limit orders and the API serves `/wallets/{wallet}/limit_orders/*`. Out of scope.
 
 ## What stays unproven
 
-- The `app.meteora.ag/dlmm-pro/...` URL. Not fetched.
 - Pagination past 20 positions per pool. No wallet with that many was found.
 - A Pro position with more than one range on a live wallet. All four sampled had one. The multi-range path is proven by unit test and web mock only.
 - Rate limit on the Pro host. Not documented where I looked. The classic host is 30 RPS.
