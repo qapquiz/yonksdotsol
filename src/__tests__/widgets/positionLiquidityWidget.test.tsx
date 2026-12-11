@@ -4,9 +4,11 @@ import type { WidgetInfo, WidgetRepresentation } from 'react-native-android-widg
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { themeTokens } from '../../config/theme'
+import type { ProPositionPnL, ProTickRange } from '../../services/dlmmProApi'
 import type { PortfolioResult, ResolvedPosition } from '../../services/positionPipeline'
 import { setStoredWalletAddress } from '../../stores/walletStore'
 import type { LiquidityShape } from '../../utils/positions/computePositionViewData'
+import { computePositionViewData } from '../../utils/positions/computePositionViewData'
 import { buildLiquidityGraph } from '../../widgets/liquidityGraph'
 import { toPositionWidgetData } from '../../widgets/positionWidgetData'
 import portfolioWidgetTaskHandler from '../../widgets/portfolioWidgetTaskHandler'
@@ -133,6 +135,102 @@ function portfolio(addresses = ['position-A', 'position-B', 'position-C']): Port
     positionCount: addresses.length,
     failedSources: [],
   }
+}
+
+/** Three disjoint ranges, each with liquidity; `tick` lands inside a range or in a gap. */
+const PRO_RANGES: ProTickRange[] = [
+  { lowerTickId: 100, upperTickId: 110, minPrice: 140, maxPrice: 150, liquidity: 500_000 },
+  { lowerTickId: 120, upperTickId: 130, minPrice: 150, maxPrice: 160, liquidity: 1_000_000 },
+  { lowerTickId: 140, upperTickId: 150, minPrice: 160, maxPrice: 170, liquidity: 500_000 },
+]
+
+const PRO_PNL: ProPositionPnL = {
+  positionAddress: 'position-pro',
+  minPrice: '140',
+  maxPrice: '170',
+  feePerTvl24h: '0.42',
+  isClosed: false,
+  pnlUsd: '4200.50',
+  pnlPctChange: '7.8',
+  pnlSol: 2.75,
+  pnlSolPctChange: 7.8,
+  allTimeDeposits: {
+    tokenX: { amount: '5000', amountSol: null, usd: '6250' },
+    tokenY: { amount: '1800', amountSol: null, usd: '1800' },
+    total: { usd: '8050', sol: '55.5' },
+  },
+  allTimeWithdrawals: {
+    tokenX: { amount: '0', amountSol: null, usd: '0' },
+    tokenY: { amount: '0', amountSol: null, usd: '0' },
+    total: { usd: '0', sol: null },
+  },
+  allTimeFees: {
+    tokenX: { amount: '1.4', amountSol: null, usd: '210.45' },
+    tokenY: { amount: '100', amountSol: null, usd: '100' },
+    total: { usd: '310.45', sol: null },
+  },
+  unrealizedPnl: {
+    balances: 4200.5,
+    balancesSol: '29',
+    balanceTokenX: { amount: '17.24', amountSol: null, usd: '2600.50' },
+    balanceTokenY: { amount: '1600', amountSol: null, usd: '1600' },
+    unclaimedFeeTokenX: { amount: '0.125', amountSol: null, usd: '18.15' },
+    unclaimedFeeTokenY: { amount: '6.05', amountSol: null, usd: '6.05' },
+    unclaimedRewardTokenX: { amount: '0', amountSol: null, usd: '0' },
+    unclaimedRewardTokenY: { amount: '0', amountSol: null, usd: '0' },
+  },
+  isOutOfRange: false,
+  poolActiveBinId: null,
+  poolActivePrice: null,
+  createdAt: 1700000000,
+  closedAt: null,
+}
+
+/** A real Pro view model, so the widget renders what `computePositionViewData` emits. */
+function proPortfolio(tick: number): PortfolioResult {
+  const token = {
+    mint: 'mint',
+    symbol: 'SOL',
+    decimals: 9,
+    supply: 0,
+    cdn_url: '',
+    price_info: { price_per_token: 145, currency: 'USD' },
+  }
+  const resolved: ResolvedPosition = {
+    id: 'position-pro',
+    protocol: 'dlmm-pro',
+    positionAddress: 'position-pro',
+    poolAddress: 'pool-pro',
+    tokenXMint: 'SOL-mint',
+    tokenYMint: 'USDC-mint',
+    tokenXInfo: token,
+    tokenYInfo: { ...token, symbol: 'USDC' },
+    vm: computePositionViewData({
+      protocol: 'dlmm-pro',
+      positionAddress: 'position-pro',
+      poolAddress: 'pool-pro',
+      tokenXInfo: token,
+      tokenYInfo: { ...token, symbol: 'USDC' },
+      ranges: PRO_RANGES,
+      tickCurrentId: tick,
+      poolPrice: 155.25,
+      pnlData: PRO_PNL,
+    }),
+  }
+  return {
+    positions: [resolved],
+    summary: null,
+    hasPnLData: true,
+    outOfRangeCount: 0,
+    poolAddresses: ['pool-pro'],
+    positionCount: 1,
+    failedSources: [],
+  }
+}
+
+function rectFills(widgetId = 10): string[] {
+  const svgString = svg(widgetId) ?? ''
+  return [...svgString.matchAll(/<rect [^>]*fill="([^"]+)"/g)].map((match) => match[1])
 }
 
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
@@ -429,5 +527,31 @@ describe('liquidity graph', () => {
     expect(snapshot.map((item) => item.positionAddress)).toEqual(['position-A', 'position-B'])
     expect(() => JSON.stringify(snapshot)).not.toThrow()
     expect(snapshot[0]).not.toHaveProperty('position')
+  })
+})
+
+describe('pro liquidity widget', () => {
+  it('draws one bar per range and marks the range holding the tick primary', async () => {
+    native.loadPortfolio.mockResolvedValueOnce(proPortfolio(125))
+    await run()
+    expect(rectFills()).toEqual([themeTokens.dark.secondary, themeTokens.dark.primary, themeTokens.dark.border])
+    // Marker fraction (125 − 100) / (150 − 100) = 0.5 → the middle bar's center
+    expect(svg()).toContain(`x1="144" y1="1"`)
+    expect(svg()).toContain(`stroke="${themeTokens.dark.primary}" stroke-width="1.5"`)
+    expect(visible()).toContain('3 ranges')
+    expect(visible()).toContain('Dashed line: active tick')
+    expect(visible()).toContain('IN RANGE')
+  })
+
+  it('marks no bar when the tick falls in a gap and clamps the marker fraction', async () => {
+    native.loadPortfolio.mockResolvedValueOnce(proPortfolio(115))
+    await run()
+    expect(rectFills()).toEqual([themeTokens.dark.secondary, themeTokens.dark.border, themeTokens.dark.border])
+    expect(svg()).not.toContain(`fill="${themeTokens.dark.primary}"`)
+    // Marker fraction (115 − 100) / (150 − 100) = 0.3, clamped and unchanged
+    expect(svg()).toContain(`x1="88.8" y1="1"`)
+    expect(svg()).toContain(`stroke="${themeTokens.dark.secondary}" stroke-width="1.5"`)
+    expect(visible()).toContain('OUT OF RANGE')
+    expect(visible()).toContain('Active tick is outside this range')
   })
 })

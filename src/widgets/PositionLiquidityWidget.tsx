@@ -98,6 +98,7 @@ export default function PositionLiquidityWidget({
     (message ? 18 : 0)
   const chartHeight = Math.max(32, Math.min(160, height - fixedChrome))
   const graph = buildLiquidityGraph(position?.liquidityShape ?? null, chartWidth, chartHeight)
+  const isTick = position?.liquidityShape?.unit === 'tick'
   const statusColor = position?.inRange ? C.primary : C.secondary
   const pnl = position?.pnlSol
   const pnlText = pnl != null ? `${pnl >= 0 ? '+' : '-'}${Math.abs(pnl).toFixed(4)} SOL` : '—'
@@ -203,7 +204,7 @@ export default function PositionLiquidityWidget({
               >
                 <TextWidget text="LIQUIDITY SHAPE" style={{ fontSize: 10, color: C.textMuted, letterSpacing: 1 }} />
                 <TextWidget
-                  text={graph ? `${graph.totalBins} bins` : 'Unavailable'}
+                  text={graph ? `${graph.totalBins} ${isTick ? 'ranges' : 'bins'}` : 'Unavailable'}
                   style={{ fontSize: 10, color: C.textMuted }}
                 />
               </FlexWidget>
@@ -211,7 +212,7 @@ export default function PositionLiquidityWidget({
             {graph ? (
               <SvgWidget
                 svg={graph.svg}
-                accessibilityLabel={`Liquidity across ${graph.totalBins} bins. ${position.inRange ? 'The dashed line marks the active bin.' : 'The active bin is outside the position range.'}`}
+                accessibilityLabel={`Liquidity across ${graph.totalBins} ${isTick ? 'ranges' : 'bins'}. ${position.inRange ? (isTick ? 'The dashed line marks the active tick.' : 'The dashed line marks the active bin.') : isTick ? 'The active tick is outside the position range.' : 'The active bin is outside the position range.'}`}
                 style={{ width: chartWidth, height: chartHeight }}
               />
             ) : (
@@ -237,7 +238,15 @@ export default function PositionLiquidityWidget({
             )}
             {showHint && (
               <TextWidget
-                text={position.inRange ? 'Dashed line: active bin' : 'Active bin is outside this range'}
+                text={
+                  position.inRange
+                    ? isTick
+                      ? 'Dashed line: active tick'
+                      : 'Dashed line: active bin'
+                    : isTick
+                      ? 'Active tick is outside this range'
+                      : 'Active bin is outside this range'
+                }
                 style={{ fontSize: 9, color: statusColor, marginTop: 4 }}
               />
             )}
