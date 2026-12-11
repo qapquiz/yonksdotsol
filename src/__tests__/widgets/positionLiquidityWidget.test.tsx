@@ -78,6 +78,7 @@ function shape(activeId = 2, count = 3): LiquidityShape {
     binRange: { minBinId: 1, maxBinId: count, totalBins: count },
     currentActiveId: activeId,
     tokenTotals: { tokenX: 1, tokenY: 2 },
+    unit: 'bin',
     binDistribution: Array.from({ length: count }, (_, index) => ({
       binId: index + 1,
       positionXAmountInSOL: index + 1,
