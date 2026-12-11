@@ -59,6 +59,7 @@ export default function PositionsList({
         <PositionCard
           vm={r.vm}
           poolAddress={r.poolAddress}
+          protocol={r.protocol}
           tokenXInfo={r.tokenXInfo}
           tokenYInfo={r.tokenYInfo}
           solUsdPrice={solUsdPrice}

@@ -54,6 +54,7 @@ function LiquidityBarChartComponent({ liquidityShape, currentPrice }: LiquidityB
       liquidityShape.currentActiveId,
     )
     const currentActiveId = liquidityShape.currentActiveId
+    const isTick = liquidityShape.unit === 'tick'
 
     let maxLiquidity = 0
     for (const bin of distribution) {
@@ -63,8 +64,12 @@ function LiquidityBarChartComponent({ liquidityShape, currentPrice }: LiquidityB
 
     return distribution.map((bin) => {
       const liquidity = bin.positionXAmountInSOL + bin.positionYAmountInSOL
-      const isActive = bin.binId === currentActiveId
-      const isLeft = bin.binId < currentActiveId
+      // Classic: the active bin colors exactly one bar. Tick ranges are half-open,
+      // so the tick colors the range that contains it and gaps color none.
+      const isActive = isTick
+        ? bin.upperId != null && bin.binId <= currentActiveId && currentActiveId < bin.upperId
+        : bin.binId === currentActiveId
+      const isLeft = isTick ? bin.upperId != null && bin.upperId <= currentActiveId : bin.binId < currentActiveId
 
       let color = colors.above
       if (isActive) {
@@ -76,6 +81,7 @@ function LiquidityBarChartComponent({ liquidityShape, currentPrice }: LiquidityB
       return {
         value: maxLiquidity > 0 ? (liquidity / maxLiquidity) * 100 : 0,
         binId: bin.binId,
+        upperId: bin.upperId,
         price: bin.price,
         color,
       }
@@ -100,10 +106,15 @@ function LiquidityBarChartComponent({ liquidityShape, currentPrice }: LiquidityB
 
   const activeMarkerX = useMemo(() => {
     if (!barGeometry) return null
-    const index = chartData.findIndex((b) => b.binId === liquidityShape?.currentActiveId)
+    const currentActiveId = liquidityShape?.currentActiveId
+    if (currentActiveId == null) return null
+    const isTick = liquidityShape?.unit === 'tick'
+    const index = chartData.findIndex((b) =>
+      isTick ? b.binId <= currentActiveId && currentActiveId < (b.upperId ?? b.binId) : b.binId === currentActiveId,
+    )
     if (index === -1) return null
     return (index + 0.5) * barGeometry.barWidth
-  }, [barGeometry, chartData, liquidityShape?.currentActiveId])
+  }, [barGeometry, chartData, liquidityShape?.currentActiveId, liquidityShape?.unit])
 
   // The dashed line and pointer share an X coordinate as the active bin moves.
   const activeX = useSharedValue(0)
@@ -183,7 +194,9 @@ function LiquidityBarChartComponent({ liquidityShape, currentPrice }: LiquidityB
             <Line x1={4} y1={0} x2={4} y2={10} stroke={colors.active} strokeWidth={1.5} strokeDasharray="3 3" />
           </Svg>
         </View>
-        <Text className="text-app-primary text-[10px]">Active bin</Text>
+        <Text className="text-app-primary text-[10px]">
+          {liquidityShape?.unit === 'tick' ? 'Active tick' : 'Active bin'}
+        </Text>
       </View>
       <View className="flex-row items-center">
         <View className="w-2 h-2 rounded-sm bg-app-text-muted mr-1.5" />
