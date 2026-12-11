@@ -34,12 +34,13 @@ export function formatPriceUSD(value: number): string {
  * `formatTokenAmount`: up to 6 decimals, trailing zeros trimmed.
  */
 export function formatDecimalTokenAmount(amount: string, decimals: number): string {
-  const parsed = Number.parseFloat(amount)
-  if (!Number.isFinite(parsed)) return '0'
-  const places = Math.max(0, Math.min(decimals, 6))
-  const [whole, fraction = ''] = parsed.toFixed(places).split('.')
-  const trimmedFraction = fraction.replace(/0+$/, '')
-  return `${whole}.${trimmedFraction || '0'}`
+  const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(amount.trim())
+  if (!match) return '0'
+  const digits = `${match[1]}${match[2]}${(match[3] ?? '').padEnd(decimals, '0').slice(0, decimals)}`.replace(
+    /^0+(?=\d)/,
+    '',
+  )
+  return formatTokenAmount(BigInt(digits), decimals)
 }
 
 export function formatTokenAmount(amount: string | bigint, decimals: number): string {
