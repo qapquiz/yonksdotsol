@@ -9,7 +9,7 @@ import type { PortfolioResult, ResolvedPosition } from '../../services/positionP
 import { setStoredWalletAddress } from '../../stores/walletStore'
 import type { LiquidityShape } from '../../utils/positions/computePositionViewData'
 import { computePositionViewData } from '../../utils/positions/computePositionViewData'
-import { buildLiquidityGraph } from '../../widgets/liquidityGraph'
+import { buildLiquidityGraph, PADDING } from '../../widgets/liquidityGraph'
 import { toPositionWidgetData } from '../../widgets/positionWidgetData'
 import portfolioWidgetTaskHandler from '../../widgets/portfolioWidgetTaskHandler'
 
@@ -143,6 +143,9 @@ const PRO_RANGES: ProTickRange[] = [
   { lowerTickId: 120, upperTickId: 130, minPrice: 150, maxPrice: 160, liquidity: 1_000_000 },
   { lowerTickId: 140, upperTickId: 150, minPrice: 160, maxPrice: 170, liquidity: 500_000 },
 ]
+
+const PRO_MIN_TICK = Math.min(...PRO_RANGES.map((range) => range.lowerTickId))
+const PRO_MAX_TICK = Math.max(...PRO_RANGES.map((range) => range.upperTickId))
 
 const PRO_PNL: ProPositionPnL = {
   positionAddress: 'position-pro',
@@ -536,7 +539,9 @@ describe('pro liquidity widget', () => {
     await run()
     expect(rectFills()).toEqual([themeTokens.dark.secondary, themeTokens.dark.primary, themeTokens.dark.border])
     // Marker fraction (125 − 100) / (150 − 100) = 0.5 → the middle bar's center
-    expect(svg()).toContain(`x1="144" y1="1"`)
+    const innerWidth = Math.max(120, widgetDims.width - 32) - PADDING * 2
+    const fraction = Math.max(0, Math.min(1, (125 - PRO_MIN_TICK) / (PRO_MAX_TICK - PRO_MIN_TICK)))
+    expect(svg()).toContain(`x1="${PADDING + fraction * innerWidth}" y1="1"`)
     expect(svg()).toContain(`stroke="${themeTokens.dark.primary}" stroke-width="1.5"`)
     expect(visible()).toContain('3 ranges')
     expect(visible()).toContain('Dashed line: active tick')
@@ -549,7 +554,9 @@ describe('pro liquidity widget', () => {
     expect(rectFills()).toEqual([themeTokens.dark.secondary, themeTokens.dark.border, themeTokens.dark.border])
     expect(svg()).not.toContain(`fill="${themeTokens.dark.primary}"`)
     // Marker fraction (115 − 100) / (150 − 100) = 0.3, clamped and unchanged
-    expect(svg()).toContain(`x1="88.8" y1="1"`)
+    const innerWidth = Math.max(120, widgetDims.width - 32) - PADDING * 2
+    const fraction = Math.max(0, Math.min(1, (115 - PRO_MIN_TICK) / (PRO_MAX_TICK - PRO_MIN_TICK)))
+    expect(svg()).toContain(`x1="${PADDING + fraction * innerWidth}" y1="1"`)
     expect(svg()).toContain(`stroke="${themeTokens.dark.secondary}" stroke-width="1.5"`)
     expect(visible()).toContain('OUT OF RANGE')
     expect(visible()).toContain('Active tick is outside this range')

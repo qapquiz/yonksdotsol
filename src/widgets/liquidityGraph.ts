@@ -4,7 +4,7 @@ import { tickInRange } from '../utils/positions/computePositionViewData'
 
 const C = themeTokens.dark
 const MAX_BARS = 48
-const PADDING = 6
+export const PADDING = 6
 
 export interface LiquidityGraph {
   svg: string
