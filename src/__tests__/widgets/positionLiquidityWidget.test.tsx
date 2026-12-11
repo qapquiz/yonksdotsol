@@ -545,7 +545,7 @@ describe('pro liquidity widget', () => {
     expect(visible()).toContain('IN RANGE')
   })
 
-  it('marks no bar when the tick falls in a gap and clamps the marker fraction', async () => {
+  it('marks no bar when the tick falls in a gap', async () => {
     native.loadPortfolio.mockResolvedValueOnce(proPortfolio(115))
     await run()
     expect(rectFills()).toEqual([themeTokens.dark.secondary, themeTokens.dark.border, themeTokens.dark.border])
@@ -556,5 +556,18 @@ describe('pro liquidity widget', () => {
     expect(svg()).toContain(`stroke="${themeTokens.dark.secondary}" stroke-width="1.5"`)
     expect(visible()).toContain('OUT OF RANGE')
     expect(visible()).toContain('Active tick is outside this range')
+  })
+
+  it('pins the marker to the left edge when the tick is below every range', async () => {
+    native.loadPortfolio.mockResolvedValueOnce(proPortfolio(50))
+    await run()
+    expect(svg()).toContain(`x1="${PADDING}" y1="1"`)
+  })
+
+  it('pins the marker to the right edge when the tick is above every range', async () => {
+    const innerWidth = Math.max(120, widgetDims.width - 32) - PADDING * 2
+    native.loadPortfolio.mockResolvedValueOnce(proPortfolio(500))
+    await run()
+    expect(svg()).toContain(`x1="${PADDING + innerWidth}" y1="1"`)
   })
 })
