@@ -101,6 +101,30 @@ describe('fetchTokenFromRpc', () => {
 
     await expect(fetchTokenFromRpc('bad-mint')).rejects.toThrow('Asset not found')
   })
+
+  it.each<[string, Record<string, unknown>]>([
+    ['no price_info', { symbol: 'SOL', supply: 1_000_000_000, decimals: 9 }],
+    ['no symbol', { supply: 1_000_000_000, decimals: 9, price_info: { price_per_token: 150.5, currency: 'USD' } }],
+  ])('rejects a getAsset body without a usable price or symbol (%s)', async (_name, tokenInfo) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            result: {
+              id: 'So11111111111111111111111111111111111111112',
+              token_info: tokenInfo,
+              content: { links: { image: 'https://example.com/sol.png' } },
+            },
+          }),
+      }),
+    )
+
+    const { fetchTokenFromRpc } = await import('../../tokens')
+
+    await expect(fetchTokenFromRpc('So11111111111111111111111111111111111111112')).rejects.toThrow()
+  })
 })
 
 describe('fetchTokensFromRpc (batch)', () => {
@@ -153,6 +177,27 @@ describe('fetchTokensFromRpc (batch)', () => {
       vi.fn().mockResolvedValue({
         ok: true,
         json: () => Promise.resolve({ result: [batchAsset('MINT_A', 'AAA'), null] }),
+      }),
+    )
+
+    const result = await fetchTokensFromRpc(['MINT_A', 'MINT_B'])
+
+    expect(result.has('MINT_A')).toBe(true)
+    expect(result.has('MINT_B')).toBe(false)
+  })
+
+  it('omits mints whose entry has no price or symbol', async () => {
+    const { fetchTokensFromRpc } = await import('../../tokens')
+    const unpriced = {
+      id: 'MINT_B',
+      token_info: { supply: 1_000_000, decimals: 9 },
+      content: { links: { image: 'https://example.com/BBB.png' } },
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ result: [batchAsset('MINT_A', 'AAA'), unpriced] }),
       }),
     )
 

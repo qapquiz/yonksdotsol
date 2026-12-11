@@ -49,13 +49,16 @@ export async function fetchTokenFromRpc(mint: string): Promise<TokenInfo> {
     throw new Error(data.error.message || 'RPC error')
   }
 
+  const tokenInfo = data.result.token_info
+  const priced = requirePricedSymbol(tokenInfo, mint)
+
   return {
     mint: data.result.id,
-    symbol: data.result.token_info.symbol,
-    supply: data.result.token_info.supply,
+    symbol: priced.symbol,
+    supply: tokenInfo.supply,
     cdn_url: data.result.content.links.image,
-    decimals: data.result.token_info.decimals,
-    price_info: data.result.token_info.price_info,
+    decimals: tokenInfo.decimals,
+    price_info: tokenInfo.price_info,
   } as TokenInfo
 }
 
@@ -71,11 +74,35 @@ interface RawAsset {
   content?: { links?: { image?: string } }
 }
 
+/**
+ * The RPC cannot price some assets (public `getAsset` returns wSOL with no
+ * `price_info`), and a token with no price or symbol would render $0.00 for a
+ * position that has real value. Reject those: the single fetcher throws, the
+ * batch fetcher drops the mint, and the position shows '—' instead.
+ */
+function requirePricedSymbol(
+  tokenInfo: RawAsset['token_info'] | undefined,
+  mint: string,
+): { symbol: string; pricePerToken: number } {
+  const symbol = tokenInfo?.symbol
+  const pricePerToken = tokenInfo?.price_info?.price_per_token
+  if (typeof symbol !== 'string' || typeof pricePerToken !== 'number' || !Number.isFinite(pricePerToken)) {
+    throw new Error(`RPC asset ${mint} has no symbol or usable price`)
+  }
+  return { symbol, pricePerToken }
+}
+
 function parseAsset(asset: RawAsset | null, fallbackMint: string): TokenInfo | null {
   if (!asset?.token_info || !asset.content?.links?.image) return null
+  let priced: { symbol: string; pricePerToken: number }
+  try {
+    priced = requirePricedSymbol(asset.token_info, asset.id ?? fallbackMint)
+  } catch {
+    return null
+  }
   return {
     mint: asset.id ?? fallbackMint,
-    symbol: asset.token_info.symbol,
+    symbol: priced.symbol,
     supply: asset.token_info.supply,
     cdn_url: asset.content.links.image,
     decimals: asset.token_info.decimals,
