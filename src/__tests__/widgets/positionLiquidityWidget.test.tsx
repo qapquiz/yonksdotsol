@@ -1,4 +1,3 @@
-import type { PositionInfo } from '@meteora-ag/dlmm'
 import { buildWidgetTree } from 'react-native-android-widget/src/api/build-widget-tree'
 import type { WidgetTree } from 'react-native-android-widget/src/api/build-widget-tree'
 import type { WidgetInfo, WidgetRepresentation } from 'react-native-android-widget'
@@ -99,14 +98,14 @@ function position(address: string): ResolvedPosition {
     price_info: { price_per_token: 145, currency: 'USD' },
   }
   return {
-    id: `unstable-${address}`,
+    id: address,
+    protocol: 'dlmm',
+    positionAddress: address,
     poolAddress: 'pool',
     tokenXMint: 'SOL-mint',
     tokenYMint: 'USDC-mint',
     tokenXInfo: token,
     tokenYInfo: { ...token, symbol: 'USDC' },
-    lbPositionIndex: 0,
-    position: { lbPairPositionsData: [{ publicKey: { toBase58: () => address } }] } as unknown as PositionInfo,
     vm: {
       inRange: true,
       totalValue: '$1,250.00',

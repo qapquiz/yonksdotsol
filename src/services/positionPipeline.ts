@@ -16,15 +16,17 @@ import type { PositionPnLData } from './dlmmApi'
 export type { PositionViewModel } from '../utils/positions/computePositionViewData'
 export type { PoolPnLSummary } from '../utils/positions/pnlAggregation'
 
+export type Protocol = 'dlmm' | 'dlmm-pro'
+
 export interface ResolvedPosition {
   id: string
+  protocol: Protocol
+  positionAddress: string
   poolAddress: string
   tokenXMint: string
   tokenYMint: string
   tokenXInfo: TokenInfo | null
   tokenYInfo: TokenInfo | null
-  position: PositionInfo
-  lbPositionIndex: number
   vm: PositionViewModel
 }
 
@@ -203,14 +205,14 @@ export class PositionPipeline {
         })
 
         result.push({
-          id: `${position.publicKey.toString()}-${idx}`,
+          id: positionAddress,
+          protocol: 'dlmm',
+          positionAddress,
           poolAddress: pairAddress,
           tokenXMint,
           tokenYMint,
           tokenXInfo,
           tokenYInfo,
-          position,
-          lbPositionIndex: idx,
           vm,
         })
       }

@@ -22,9 +22,7 @@ export function toPositionWidgetData(portfolio: PortfolioResult): PositionWidget
   return portfolio.positions
     .map((position) => {
       const { vm, tokenXInfo, tokenYInfo } = position
-      const positionAddress =
-        vm.liquidityShape?.positionAddress ??
-        position.position.lbPairPositionsData[position.lbPositionIndex].publicKey.toBase58()
+      const positionAddress = position.positionAddress
       const hasPrices = tokenXInfo !== null && tokenYInfo !== null
       return {
         positionAddress,
