@@ -21,7 +21,7 @@ export class DlmmApiError extends Error {
   }
 }
 
-async function requestJson<T>(url: string): Promise<T> {
+export async function requestJson<T>(url: string): Promise<T> {
   let response: Response
   try {
     response = await fetchWithTimeout(url, { headers: { 'Content-Type': 'application/json' } })
@@ -90,8 +90,9 @@ export interface PositionPnLData {
   positionAddress: string
   minPrice: string
   maxPrice: string
-  lowerBinId: number
-  upperBinId: number
+  /** Classic bins; a Pro position has ticks and omits both. */
+  lowerBinId?: number
+  upperBinId?: number
   feePerTvl24h: string
   isClosed: boolean
   pnlUsd: string
