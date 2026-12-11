@@ -14,7 +14,6 @@ interface PositionCardProps {
   vm: PositionViewModel
   /** Pair address of the pool; forwarded to PositionHeader for the Meteora link */
   poolAddress: string
-  /** Which protocol the position lives on; forwarded to PositionHeader */
   protocol: Protocol
   tokenXInfo: TokenInfo | null
   tokenYInfo: TokenInfo | null

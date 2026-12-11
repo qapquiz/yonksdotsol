@@ -14,7 +14,6 @@ interface PositionHeaderProps {
   tokenXInfo: TokenInfo | null
   tokenYInfo: TokenInfo | null
   poolAddress: string
-  /** Which protocol the position lives on; Pro cards read as Pro and carry no pool link */
   protocol: Protocol
   inRange: boolean
   totalValue: string

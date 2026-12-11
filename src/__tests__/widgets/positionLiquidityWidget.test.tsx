@@ -137,7 +137,6 @@ function portfolio(addresses = ['position-A', 'position-B', 'position-C']): Port
   }
 }
 
-/** Three disjoint ranges, each with liquidity; `tick` lands inside a range or in a gap. */
 const PRO_RANGES: ProTickRange[] = [
   { lowerTickId: 100, upperTickId: 110, minPrice: 140, maxPrice: 150, liquidity: 500_000 },
   { lowerTickId: 120, upperTickId: 130, minPrice: 150, maxPrice: 160, liquidity: 1_000_000 },
@@ -189,7 +188,6 @@ const PRO_PNL: ProPositionPnL = {
   closedAt: null,
 }
 
-/** A real Pro view model, so the widget renders what `computePositionViewData` emits. */
 function proPortfolio(tick: number): PortfolioResult {
   const token = {
     mint: 'mint',
@@ -538,7 +536,6 @@ describe('pro liquidity widget', () => {
     native.loadPortfolio.mockResolvedValueOnce(proPortfolio(125))
     await run()
     expect(rectFills()).toEqual([themeTokens.dark.secondary, themeTokens.dark.primary, themeTokens.dark.border])
-    // Marker fraction (125 − 100) / (150 − 100) = 0.5 → the middle bar's center
     const innerWidth = Math.max(120, widgetDims.width - 32) - PADDING * 2
     const fraction = Math.max(0, Math.min(1, (125 - PRO_MIN_TICK) / (PRO_MAX_TICK - PRO_MIN_TICK)))
     expect(svg()).toContain(`x1="${PADDING + fraction * innerWidth}" y1="1"`)
@@ -553,7 +550,6 @@ describe('pro liquidity widget', () => {
     await run()
     expect(rectFills()).toEqual([themeTokens.dark.secondary, themeTokens.dark.border, themeTokens.dark.border])
     expect(svg()).not.toContain(`fill="${themeTokens.dark.primary}"`)
-    // Marker fraction (115 − 100) / (150 − 100) = 0.3, clamped and unchanged
     const innerWidth = Math.max(120, widgetDims.width - 32) - PADDING * 2
     const fraction = Math.max(0, Math.min(1, (115 - PRO_MIN_TICK) / (PRO_MAX_TICK - PRO_MIN_TICK)))
     expect(svg()).toContain(`x1="${PADDING + fraction * innerWidth}" y1="1"`)

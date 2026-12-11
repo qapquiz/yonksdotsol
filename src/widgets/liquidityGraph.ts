@@ -37,8 +37,6 @@ export function buildLiquidityGraph(
   let maxPrice: string
 
   if (shape.unit === 'tick') {
-    // One bar per range, no bucketing: a handful of disjoint ranges must stay
-    // three visible bars, not collapse into buckets that hide the gaps.
     totalBins = bins.length
     const span = maxBinId - minBinId
     activeFraction = span > 0 ? (shape.currentActiveId - minBinId) / span : 0
@@ -62,8 +60,6 @@ export function buildLiquidityGraph(
       const amount = bin.positionXAmountInSOL + bin.positionYAmountInSOL
       if (!Number.isFinite(amount) || amount <= 0) continue
       const index = Math.floor(((bin.binId - minBinId) / totalBins) * count)
-      // Match the app's peak-bin sampling: uneven bucket sizes must not create
-      // artificial spikes across an otherwise flat liquidity distribution.
       amounts[index] = Math.max(amounts[index], amount)
     }
     activeFraction = (shape.currentActiveId - minBinId + 0.5) / totalBins

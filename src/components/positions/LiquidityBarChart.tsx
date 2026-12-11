@@ -65,8 +65,6 @@ function LiquidityBarChartComponent({ liquidityShape, currentPrice }: LiquidityB
 
     return distribution.map((bin) => {
       const liquidity = bin.positionXAmountInSOL + bin.positionYAmountInSOL
-      // Classic: the active bin colors exactly one bar. Tick ranges are half-open,
-      // so the tick colors the range that contains it and gaps color none.
       const isActive = isTick ? tickInRange(bin.binId, bin.upperId, currentActiveId) : bin.binId === currentActiveId
       const isLeft = isTick ? bin.upperId != null && bin.upperId <= currentActiveId : bin.binId < currentActiveId
 
