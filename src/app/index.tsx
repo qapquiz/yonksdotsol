@@ -115,6 +115,7 @@ export default function App() {
             summary={pageData.summary}
             hasPnLData={pageData.hasPnLData}
             outOfRangeCount={pageData.outOfRangeCount}
+            failedSources={pageData.failedSources}
             positionCount={pageData.positionCount}
             loading={pageData.loading}
             loadError={pageData.loadError}
