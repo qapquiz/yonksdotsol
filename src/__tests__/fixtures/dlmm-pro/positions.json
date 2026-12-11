@@ -1,0 +1,77 @@
+{
+  "total": 1,
+  "pages": 1,
+  "current_page": 1,
+  "page_size": 20,
+  "data": [
+    {
+      "position_address": "tx3rTQTAqJz3TSyxeFfEeqJBFdG1BniSPsZMtk1GtVD",
+      "pool_address": "AdmoAEv4VKu2nUwYt8Ps59SoPnF53yFxQgZD6sFwMZF5",
+      "nft_mint": "FfmpA96rg7k1HrHR6vtJAdvPX8GUYmfqvJXy41wVFNp3",
+      "owner": "8dBk1zWoygLveuwG36jvdReVhXvNAbbPkyiiDfs7BuGc",
+      "token_x": "So11111111111111111111111111111111111111112",
+      "token_y": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "is_closed": false,
+      "created_at": 1795277865,
+      "closed_at": null,
+      "updated_at": 1796993745,
+      "opening_ranges": [
+        {
+          "lower_tick_id": -29024,
+          "upper_tick_id": -24080,
+          "min_price": 54.89928854412979,
+          "max_price": 90.00594025235068
+        }
+      ],
+      "current_ranges": [
+        {
+          "lower_tick_id": -29024,
+          "upper_tick_id": -24080,
+          "min_price": 54.89928854412979,
+          "max_price": 90.00594025235068,
+          "liquidity": 1623951058040.0,
+          "unlocked_liquidity": null,
+          "permanent_locked_liquidity": null,
+          "vesting_liquidity": null,
+          "released_vesting_liquidity": null
+        }
+      ],
+      "out_of_range": false,
+      "pnl_usd": -9972.523008271528,
+      "pnl_sol": 147.4287414051821,
+      "pnl_pct_change": -9.96986589706027,
+      "pnl_sol_pct_change": 10.353581256576586,
+      "fee_per_tvl_24h": 0.16200426519380232,
+      "all_time_deposits": {
+        "token_x": { "amount": 712.92776922, "usd": 50063.9300310936, "amount_sol": 712.6901726736697 },
+        "token_y": { "amount": 49999.99999999999, "usd": 49962.72139269376, "amount_sol": 711.2494067982691 },
+        "total": { "usd": 100026.65142378736, "sol": 1423.9395794719387 }
+      },
+      "all_time_withdrawals": {
+        "token_x": { "amount": 0.0, "usd": 0.0, "amount_sol": 0.0 },
+        "token_y": { "amount": 0.0, "usd": 0.0, "amount_sol": 0.0 },
+        "total": { "usd": 0.0, "sol": 0.0 }
+      },
+      "all_time_fees": {
+        "token_x": { "amount": 0.0, "usd": 0.0, "amount_sol": 0.0 },
+        "token_y": { "amount": 0.0, "usd": 0.0, "amount_sol": 0.0 },
+        "total": { "usd": 0.0, "sol": 0.0 }
+      },
+      "all_time_rewards": [],
+      "unrealized_pnl": {
+        "balances": 86835.90373558544,
+        "balances_sol": 1515.2130240519257,
+        "balance_token_x": { "amount": 1368.8213832190002, "usd": 78472.82574312316, "amount_sol": 1369.2843914217344 },
+        "balance_token_y": { "amount": 8364.652353000001, "usd": 8363.07799246228, "amount_sol": 145.928632630191 },
+        "unclaimed_fee_token_x": { "amount": 0.0, "usd": 0.0, "amount_sol": 0.0 },
+        "unclaimed_fee_token_y": {
+          "amount": 3218.8305149999997,
+          "usd": 3218.224679930404,
+          "amount_sol": 56.155296825195315
+        },
+        "unclaimed_reward_token_x": { "mint": "", "amount": 0.0, "usd": 0.0, "amount_sol": 0.0 },
+        "unclaimed_reward_token_y": { "mint": "", "amount": 0.0, "usd": 0.0, "amount_sol": 0.0 }
+      }
+    }
+  ]
+}
