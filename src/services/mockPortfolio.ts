@@ -12,7 +12,9 @@
 import { env } from '../config/env'
 import { WRAPPED_SOL_MINT } from '../tokens'
 import type { PortfolioResult, ResolvedPosition } from './positionPipeline'
+import { computePositionViewData } from '../utils/positions/computePositionViewData'
 import type { ChartBinData, LiquidityShape, PositionViewModel } from '../utils/positions/computePositionViewData'
+import type { ProPositionPnL, ProTickRange } from './dlmmProApi'
 import type { TokenInfo } from '../tokens'
 
 export const MOCK_WALLET_ADDRESS = 'DeVMoCK1Wallet11111111111111111111111111111111'
@@ -96,30 +98,9 @@ interface MockPositionDef {
 }
 
 function vm(
-  totalValue: string,
-  inRange: boolean,
-  currentPrice: string,
-  unrealizedFeesDisplay: string,
-  claimedFeesDisplay: string,
-  unrealizedFeesValue: string,
-  claimedFeesValue: string,
-  pnlSol: number,
-  pnlSolPctChange: number,
-  feesTvl24h: number,
+  values: Omit<PositionViewModel, 'liquidityShape'>,
 ): Omit<PositionViewModel, 'liquidityShape'> & { liquidityShape: null } {
-  return {
-    totalValue,
-    inRange,
-    currentPrice,
-    unrealizedFeesDisplay,
-    claimedFeesDisplay,
-    unrealizedFeesValue,
-    claimedFeesValue,
-    liquidityShape: null,
-    pnlSol,
-    pnlSolPctChange,
-    feesTvl24h,
-  }
+  return { ...values, liquidityShape: null }
 }
 
 const POSITION_DEFS: MockPositionDef[] = [
@@ -130,18 +111,18 @@ const POSITION_DEFS: MockPositionDef[] = [
     tokenY: TOKENS.USDC,
     activeBinId: 8420,
     numBins: 17,
-    vm: vm(
-      '$8,420.50', // totalValue
-      true, // inRange
-      '$145.00', // currentPrice
-      '0.42 SOL / 125.30 USDC', // unrealizedFeesDisplay
-      '1.8 SOL / 980.0 USDC', // claimedFeesDisplay
-      '$186.25', // unrealizedFeesValue
-      '$1,241.00', // claimedFeesValue
-      12.3456, // pnlSol
-      18.42, // pnlSolPctChange
-      0.0131, // feesTvl24h (1.31%)
-    ),
+    vm: vm({
+      totalValue: '$8,420.50',
+      inRange: true,
+      currentPrice: '$145.00',
+      unrealizedFeesDisplay: '0.42 SOL / 125.30 USDC',
+      claimedFeesDisplay: '1.8 SOL / 980.0 USDC',
+      unrealizedFeesValue: '$186.25',
+      claimedFeesValue: '$1,241.00',
+      pnlSol: 12.3456,
+      pnlSolPctChange: 18.42,
+      feesTvl24h: 0.0131,
+    }),
   },
   {
     id: 'mock-bonk-sol-0',
@@ -150,18 +131,18 @@ const POSITION_DEFS: MockPositionDef[] = [
     tokenY: TOKENS.SOL,
     activeBinId: 2530,
     numBins: 15,
-    vm: vm(
-      '$1,204.80',
-      false,
-      '$0.0000285',
-      '1,250,000 BONK / 0.12 SOL',
-      '8,400,000 BONK / 0.05 SOL',
-      '$52.10',
-      '$264.50',
-      -3.2,
-      -27.5,
-      0.045,
-    ),
+    vm: vm({
+      totalValue: '$1,204.80',
+      inRange: false,
+      currentPrice: '$0.0000285',
+      unrealizedFeesDisplay: '1,250,000 BONK / 0.12 SOL',
+      claimedFeesDisplay: '8,400,000 BONK / 0.05 SOL',
+      unrealizedFeesValue: '$52.10',
+      claimedFeesValue: '$264.50',
+      pnlSol: -3.2,
+      pnlSolPctChange: -27.5,
+      feesTvl24h: 0.045,
+    }),
   },
   {
     id: 'mock-jup-sol-0',
@@ -170,24 +151,93 @@ const POSITION_DEFS: MockPositionDef[] = [
     tokenY: TOKENS.SOL,
     activeBinId: 4110,
     numBins: 13,
-    vm: vm(
-      '$3,150.00',
-      true,
-      '$0.78',
-      '420.0 JUP / 0.08 SOL',
-      '2,100.0 JUP / 0.22 SOL',
-      '$19.40',
-      '$80.30',
-      1.8,
-      5.2,
-      0.0082,
-    ),
+    vm: vm({
+      totalValue: '$3,150.00',
+      inRange: true,
+      currentPrice: '$0.78',
+      unrealizedFeesDisplay: '420.0 JUP / 0.08 SOL',
+      claimedFeesDisplay: '2,100.0 JUP / 0.22 SOL',
+      unrealizedFeesValue: '$19.40',
+      claimedFeesValue: '$80.30',
+      pnlSol: 1.8,
+      pnlSolPctChange: 5.2,
+      feesTvl24h: 0.0082,
+    }),
+  },
+]
+
+/** Pro mock position: three disjoint ranges with the tick inside the middle one. */
+interface MockProPositionDef {
+  id: string
+  pairAddress: string
+  tokenX: TokenInfo
+  tokenY: TokenInfo
+  ranges: ProTickRange[]
+  tickCurrentId: number
+  poolPrice: number
+  pnl: ProPositionPnL
+}
+
+const PRO_POSITION_DEFS: MockProPositionDef[] = [
+  {
+    id: 'mock-pro-sol-usdc-0',
+    pairAddress: 'MocKProSolUsdcPool111111111111111111111111111',
+    tokenX: TOKENS.SOL,
+    tokenY: TOKENS.USDC,
+    ranges: [
+      { lowerTickId: 100, upperTickId: 110, minPrice: 140, maxPrice: 150, liquidity: 500_000 },
+      { lowerTickId: 120, upperTickId: 130, minPrice: 150, maxPrice: 160, liquidity: 1_000_000 },
+      { lowerTickId: 140, upperTickId: 150, minPrice: 160, maxPrice: 170, liquidity: 500_000 },
+    ],
+    tickCurrentId: 125,
+    poolPrice: 155.25,
+    pnl: {
+      positionAddress: 'mock-pro-sol-usdc-0',
+      minPrice: '140',
+      maxPrice: '170',
+      feePerTvl24h: '0.42',
+      isClosed: false,
+      pnlUsd: '4200.50',
+      pnlPctChange: '7.8',
+      pnlSol: 2.75,
+      pnlSolPctChange: 7.8,
+      allTimeDeposits: {
+        tokenX: { amount: '5000', amountSol: null, usd: '6250' },
+        tokenY: { amount: '1800', amountSol: null, usd: '1800' },
+        total: { usd: '8050', sol: '55.5' },
+      },
+      allTimeWithdrawals: {
+        tokenX: { amount: '0', amountSol: null, usd: '0' },
+        tokenY: { amount: '0', amountSol: null, usd: '0' },
+        total: { usd: '0', sol: null },
+      },
+      allTimeFees: {
+        tokenX: { amount: '1.4', amountSol: null, usd: '210.45' },
+        tokenY: { amount: '100', amountSol: null, usd: '100' },
+        total: { usd: '310.45', sol: null },
+      },
+      unrealizedPnl: {
+        balances: 4200.5,
+        balancesSol: '29',
+        balanceTokenX: { amount: '17.24', amountSol: null, usd: '2600.50' },
+        balanceTokenY: { amount: '1600', amountSol: null, usd: '1600' },
+        unclaimedFeeTokenX: { amount: '0.125', amountSol: null, usd: '18.15' },
+        unclaimedFeeTokenY: { amount: '6.05', amountSol: null, usd: '6.05' },
+        unclaimedRewardTokenX: { amount: '0', amountSol: null, usd: '0' },
+        unclaimedRewardTokenY: { amount: '0', amountSol: null, usd: '0' },
+      },
+      isOutOfRange: false,
+      poolActiveBinId: null,
+      poolActivePrice: null,
+      createdAt: 1700000000,
+      closedAt: null,
+    },
   },
 ]
 
 /** Base price per mock pool — anchors mock OHLCV generation (`mockOhlcv.ts`). */
 export const MOCK_POOL_BASE_PRICES: Readonly<Record<string, number>> = Object.fromEntries(
-  POSITION_DEFS.map((def) => [def.pairAddress, def.tokenX.price_info.price_per_token]),
+  [...POSITION_DEFS, ...PRO_POSITION_DEFS].map((def) => [def.pairAddress, def.tokenX.price_info.price_per_token]),
 )
 
 function resolveMockPosition(def: MockPositionDef): ResolvedPosition {
@@ -212,6 +262,31 @@ function resolveMockPosition(def: MockPositionDef): ResolvedPosition {
   }
 }
 
+/** Build the Pro position through the real view-model path, so the web mock exercises it. */
+function resolveMockProPosition(def: MockProPositionDef): ResolvedPosition {
+  return {
+    id: def.id,
+    protocol: 'dlmm-pro',
+    positionAddress: def.id,
+    poolAddress: def.pairAddress,
+    tokenXMint: def.tokenX.mint,
+    tokenYMint: def.tokenY.mint,
+    tokenXInfo: def.tokenX,
+    tokenYInfo: def.tokenY,
+    vm: computePositionViewData({
+      protocol: 'dlmm-pro',
+      positionAddress: def.id,
+      poolAddress: def.pairAddress,
+      tokenXInfo: def.tokenX,
+      tokenYInfo: def.tokenY,
+      ranges: def.ranges,
+      tickCurrentId: def.tickCurrentId,
+      poolPrice: def.poolPrice,
+      pnlData: def.pnl,
+    }),
+  }
+}
+
 /** Build the full mock PortfolioResult. Pure & synchronous. */
 export function createMockPortfolioResult(): PortfolioResult {
   if (!env.devMock) {
@@ -226,7 +301,7 @@ export function createMockPortfolioResult(): PortfolioResult {
     }
   }
 
-  const positions = POSITION_DEFS.map(resolveMockPosition)
+  const positions = [...POSITION_DEFS.map(resolveMockPosition), ...PRO_POSITION_DEFS.map(resolveMockProPosition)]
 
   const totalPnlSol = positions.reduce((sum, p) => sum + (p.vm.pnlSol ?? 0), 0)
   const totalUsd = positions.reduce((sum, p) => sum + parseFloat(p.vm.totalValue.replace(/[$,]/g, '')), 0)
