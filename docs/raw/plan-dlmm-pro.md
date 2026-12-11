@@ -2,7 +2,11 @@
 
 **Goal.** A wallet with DLMM Pro positions sees them in the Yonks list, the summary, the out-of-range alerts and the Android widgets, next to its classic DLMM positions, with the same fields.
 
-Status. Go given 2026-12-11 on the four defaults in the decisions section. Pro runs on its own. Nothing waits on the older fix plan in `plan-review-fixes.md`.
+Status. Go given 2026-12-11 on the four defaults in the decisions section. Pro runs on its own. Nothing waits on the older fix plan in `plan-review-fixes.md`. P1 landed as #15 (`65c1240`) and P2 as #16 (`da8c78b`), each on an independent PASS+NOTES.
+
+Found while verifying P1, 2026-12-11. With the public RPC in your `.env`, `loadPortfolio` rejects for every wallet that holds positions. `getAsset` for wSOL returns `token_info` with `decimals`, `supply` and `token_program`, and no `price_info` (measured, curl). `fetchTokenFromRpc` copies that through, so `price_info` is `undefined`, and `calculateTokenPairUSD` throws on `price_info.price_per_token` (measured, real-data run). This is trunk behaviour and not P1's. Pro is not exposed to it, because Pro value and fees come from the Pro API. Classic is. P4 carries the fix.
+
+Levers, kept outside the repo in `~/.local/share/yonks-live/`. `live-pipeline.sh` runs the real pipeline on the public RPC for one wallet. `web-parity.sh` boots the web mock from two checkouts, screenshots both and diffs pixels with `pixeldiff.py`.
 
 Evidence base. Plan written 2026-12-11 against `dev` at `74dd520`. REST shapes below come from live responses in `docs/raw/pro-pos.json` and `docs/raw/pro-pools.json` (wallet `8dBk…BuGc`, 4 open Pro positions). SDK facts come from a scratch install of `@meteora-ag/dlmm-pro-sdk@0.1.4` beside `@meteora-ag/dlmm@1.9.14`. Codebase facts come from a read-only sweep, file list in the PR sections.
 
@@ -52,9 +56,9 @@ Review gated: P4. It is the only PR that puts a new protocol on screen.
 
 `ResolvedPosition` carries a raw `PositionInfo` and an `lbPositionIndex`. One production reader touches them, the fallback in `positionWidgetData.ts` line 26, and it only wants the position address. The id used for alert dedup is `${poolPublicKey}-${idx}`, which moves when the SDK reorders positions.
 
-- [ ] **Depends on.** Nothing. Branch from `dev`.
-- [ ] **Files.** `src/services/positionPipeline.ts`, `src/widgets/positionWidgetData.ts`, `src/services/mockPortfolio.ts`, `src/__tests__/services/positionPipeline.test.ts`, `src/__tests__/widgets/positionLiquidityWidget.test.tsx`.
-- [ ] **Data shape.**
+- [x] **Depends on.** Nothing. Branch from `dev`.
+- [x] **Files.** `src/services/positionPipeline.ts`, `src/widgets/positionWidgetData.ts`, `src/services/mockPortfolio.ts`, `src/__tests__/services/positionPipeline.test.ts`, `src/__tests__/widgets/positionLiquidityWidget.test.tsx`.
+- [x] **Data shape.**
 
   ```ts
   type Protocol = 'dlmm' | 'dlmm-pro'
@@ -74,19 +78,19 @@ Review gated: P4. It is the only PR that puts a new protocol on screen.
 
   `position` and `lbPositionIndex` are deleted. `id` becomes `positionAddress`. In classic, `positionAddress` is `lbPosition.publicKey.toBase58()`, the value the fallback already computes.
 
-- [ ] **The one change.** No file outside `positionPipeline.ts` imports `@meteora-ag/dlmm`.
-- [ ] **Result you see.** No visible change. `grep -rn "@meteora-ag/dlmm" src/` hits `positionPipeline.ts` and `computePositionViewData.ts` only.
-- [ ] **Unit.** `positionPipeline.test.ts` asserts `id === positionAddress` for each resolved position and that two positions in one pool get distinct ids. `positionLiquidityWidget.test.tsx` drops its `PositionInfo` stub. All 255 tests pass.
-- [ ] **Live.** Android dev client, wallet with 2 positions in one pool. Pass: both cards render, alert id in `alertStore` for the out-of-range one equals its Meteora position URL's last path segment.
-- [ ] **Perf.** n/a. Field moves, no new work per render.
+- [x] **The one change.** No file outside `positionPipeline.ts` imports `@meteora-ag/dlmm`.
+- [x] **Result you see.** No visible change. Outside tests, `grep -rn "@meteora-ag/dlmm" src/` hits `positionPipeline.ts` and `computePositionViewData.ts` only. Tests name the module because `vi.mock` needs the specifier.
+- [x] **Unit.** `positionPipeline.test.ts` asserts `id === positionAddress` for each resolved position and that two positions in one pool get distinct ids. `positionLiquidityWidget.test.tsx` drops its `PositionInfo` stub. All 255 tests pass.
+- [x] **Live.** Run on two surfaces, because the emulator has no wallet app. Real data. The pipeline on the public RPC loaded 4 classic positions for wallet `8dBk…BuGc` in 944 ms. Every id was an on-chain position address, and every position joined to the PnL the classic API reports for that address. Surface. Web mock, parent against head at 412×900. 0 pixels differ of 370,800, with identical text and console. Not run. Android dev client with a connected wallet.
+- [x] **Perf.** n/a. Field moves, no new work per render.
 
 ## PR-P2 · Pro transport
 
 A typed fetch layer for the two wallet routes, in the shape `dlmmApi.ts` already uses. Pro returns `snake_case` and native numbers where classic returns `camelCase` and strings.
 
-- [ ] **Depends on.** Nothing. Shares no file with P1.
-- [ ] **Files.** `src/services/dlmmProApi.ts` (new), `src/__tests__/services/dlmmProApi.test.ts` (new), `src/__tests__/fixtures/dlmm-pro/positions.json`, `pools.json` (new, the two raw files from this plan's evidence).
-- [ ] **Data shape.** Wire types first, then one normaliser into the existing `PositionPnLData` so P3 and P4 consume one PnL type for both protocols.
+- [x] **Depends on.** Nothing. Shares no file with P1.
+- [x] **Files.** `src/services/dlmmProApi.ts` (new), `src/__tests__/services/dlmmProApi.test.ts` (new), `src/__tests__/fixtures/dlmm-pro/positions.json`, `pools.json` (new, the two raw files from this plan's evidence).
+- [x] **Data shape.** Wire types first, then one normaliser into the existing `PositionPnLData` so P3 and P4 consume one PnL type for both protocols.
   ```ts
   interface ProTickRange { lowerTickId: number; upperTickId: number; minPrice: number; maxPrice: number; liquidity: number }
   interface ProPosition {
@@ -107,67 +111,77 @@ A typed fetch layer for the two wallet routes, in the shape `dlmmApi.ts` already
   fetchOpenProPositions(wallet, pool): Promise<ProPosition[]> // GET /wallets/{user}/positions/pools/{pool}?status=open
   ```
   Pro pages with `current_page` and `pages` and sends no `hasNext` field. A page is the last one when `current_page === pages`. Page size 20 is the server default. The pool route returned `pages: 1` for 4 pools.
-- [ ] **The one change.** Two functions that turn Pro JSON into typed values, and nothing else.
-- [ ] **Result you see.** Nothing on screen. A node script against the live API prints typed positions for wallet `8dBk…BuGc`.
-- [ ] **Unit.** Fixture-driven. `dlmmProApi.test.ts` parses `positions.json` and asserts `currentRanges[0].lowerTickId === -29024`, `pnl.pnlSol` is a finite number, `outOfRange === false`. A malformed body rejects. Money arrives as `number`, so the parse function rejects `NaN` and non-finite values at the boundary.
-- [ ] **Live.** `bun run` a 10-line script under `scripts/` that prints pools and positions for that wallet. Pass: 4 pools, 4 positions, ranges match `pro-pos.json`.
+- [x] **The one change.** Two functions that turn Pro JSON into typed values, and nothing else.
+- [x] **Result you see.** Nothing on screen. A node script against the live API prints typed positions for wallet `8dBk…BuGc`.
+- [x] **Unit.** Fixture-driven. `dlmmProApi.test.ts` parses `positions.json` and asserts `currentRanges[0].lowerTickId === -29024`, `pnl.pnlSol` is a finite number, `outOfRange === false`. A malformed body rejects. Money arrives as `number`, so the parse function rejects `NaN` and non-finite values at the boundary.
+- [x] **Live.** A `bun -e` call for that wallet returned 4 pools in 218 ms and 1 position in 148 ms. An independent verifier matched the typed values to a back-to-back wire sample on #16.
 - [ ] **Perf.** Two requests per wallet plus one per pool. Classic makes one RPC call plus one PnL call per pool. Pro is one more request per pool, same order. Baseline and probe land in P4.
 
 ## PR-P3 · Pro view model
 
 `computePositionViewData` takes `PositionData` from the classic SDK and loops `lowerBinId..upperBinId` to build the shape. A Pro position has up to 45 disjoint ranges and no bins.
 
-- [ ] **Depends on.** P1, P2.
-- [ ] **Files.** `src/utils/positions/computePositionViewData.ts`, `src/__tests__/utils/computePositionViewData.test.ts`, `src/utils/positions/formatters.ts`.
+- [ ] **Depends on.** P1, P2. Both landed.
+- [ ] **Files.** `src/utils/positions/computePositionViewData.ts`, `src/__tests__/utils/computePositionViewData.test.ts`, `src/services/positionPipeline.ts`, `src/services/mockPortfolio.ts`, `src/__tests__/widgets/positionLiquidityWidget.test.tsx`, `src/utils/positions/formatters.ts`.
 - [ ] **Data shape.** One input, discriminated by protocol, one output.
 
   ```ts
-  type ComputeViewInput =
-    | { protocol: 'dlmm'; positionData: PositionData; activeId: number; ...existing }
-    | {
-        protocol: 'dlmm-pro'
-        ranges: ProTickRange[]
-        tickCurrentId: number
-        valueUsd: number
-        unrealizedFeesUsd: number
-      }
-
-  interface LiquidityShape {
+  interface PositionContext {
     positionAddress: string
-    pairAddress: string
-    binRange: { minBinId: number; maxBinId: number; totalBins: number }   // for pro: min lower tick, max upper tick, ranges.length
-    binDistribution: ChartBinData[]   // for pro: one entry per range, ascending by price, binId = lower tick
-    tokenTotals: { tokenX: number; tokenY: number }   // for pro: the position's balance_token_x and balance_token_y
-    currentActiveId: number           // for pro: tickCurrentId
-    unit: 'bin' | 'tick'              // drives copy and the widget's bar spacing
+    poolAddress: string
+    tokenXInfo: TokenInfo | null
+    tokenYInfo: TokenInfo | null
   }
+
+  type ComputeViewInput = PositionContext &
+    (
+      | { protocol: 'dlmm'; positionData: PositionData | undefined; activeId: number; pnlData: PositionPnLData | null }
+      | {
+          protocol: 'dlmm-pro'
+          ranges: ProTickRange[]
+          tickCurrentId: number
+          poolPrice: number
+          pnlData: PositionPnLData
+        }
+    )
   ```
 
-  `ChartBinData.price` for a Pro entry is the range's `minPrice`. A bar's height is that range's share of the position's liquidity. The API gives no per-range token amounts, so a range above the active tick is drawn as X and a range below it as Y. `inRange` is true when any range satisfies `lowerTickId <= tickCurrentId < upperTickId`, which must equal the API's `outOfRange`. The test asserts both agree.
+  `LiquidityShape` gains `unit: 'bin' | 'tick'`. Classic sets `'bin'`, and so do the mock and the widget test, which also build the shape.
 
-  `totalValue` is the API's `unrealized_pnl.balances`. `unrealizedFeesValue` is the sum of `unclaimed_fee_token_x.usd` and `unclaimed_fee_token_y.usd`. Token info is read for symbols only.
+  Pro rules, in order:
+  - `inRange` is true when some range satisfies `lowerTickId <= tickCurrentId < upperTickId`.
+  - `totalValue` is `formatUSD` of `unrealized_pnl.balances`. `unrealizedFeesValue` is the sum of the two unclaimed fee `usd` values. `claimedFeesValue` is `all_time_fees.total.usd`.
+  - Fee displays use the API amounts with token decimals and symbols, and fall back to `'-'` without both token infos. Token info is read for symbols and decimals only.
+  - `liquidityShape` is always built. It has one bar per range, sorted ascending by `minPrice`, with `binId` the lower tick. A range at or above the tick is all X, and a range at or below it is all Y. A one-sided range's height is `valueUsd * liquidity / totalLiquidity`. The ranges that contain the tick share the position's real `balance_token_x` and `balance_token_y` USD, split by liquidity.
+  - A zero total liquidity gives zero-height bars and no NaN.
+  - `pnlSol`, `pnlSolPctChange` and `feesTvl24h` are unchanged.
 
 - [ ] **The one change.** The view model is computed from ranges as well as bins.
 - [ ] **Result you see.** Nothing on screen yet. Web mock shows nothing new.
-- [ ] **Unit.** `computePositionViewData.test.ts` gains 4 cases on the Pro input. (1) One range containing the tick, `inRange` true, one bar. (2) Three disjoint ranges with the tick in the middle one, three bars sorted ascending by price, the two outer bars one-sided, `totalValue` equals `valueUsd` formatted. (3) `outOfRange` true and the tick outside every range give `inRange` false. (4) Both token infos null still gives the API's `totalValue`. Existing classic cases unchanged.
-- [ ] **Live.** n/a. Pure function.
+- [ ] **Unit.** `computePositionViewData.test.ts` gains 5 cases on the Pro input. (1) The fixture position with the tick inside its range, `inRange` true, one bar whose X and Y equal the fixture's balance split. (2) Three disjoint ranges with the tick in the middle one, three bars sorted ascending by price, and the outer bars one-sided. (3) The tick outside every range, `inRange` false and equal to `!isOutOfRange`. (4) Both token infos null, with the API numbers still in `totalValue`, `unrealizedFeesValue` and `liquidityShape`. (5) Zero liquidity, with no NaN. Existing classic cases unchanged.
+- [ ] **Live.** One `bun -e` run feeds live Pro positions and pools through the function, and prints `totalValue`, `inRange`, bar count and `currentActiveId` for each.
 - [ ] **Perf.** n/a. At most 45 entries, under `MAX_CHART_BINS` 100, so `downsampleChartBins` never runs for Pro.
 
 ## PR-P4 · Pro in pipeline and on screen
 
 - [ ] **Depends on.** P3.
-- [ ] **Files.** `src/services/positionPipeline.ts`, `src/services/mockPortfolio.ts`, `src/utils/links.ts`, `src/components/positions/PositionHeader.tsx`, `src/components/positions/PositionCard.tsx`, `src/components/positions/LiquidityBarChart.tsx`, `src/widgets/liquidityGraph.ts`, `src/__tests__/services/positionPipeline.test.ts`, `src/__tests__/widgets/positionLiquidityWidget.test.tsx`.
+- [ ] **Files.** `src/services/positionPipeline.ts`, `src/services/mockPortfolio.ts`, `src/utils/links.ts`, `src/components/positions/PositionHeader.tsx`, `src/components/positions/PositionCard.tsx`, `src/components/positions/LiquidityBarChart.tsx`, `src/widgets/liquidityGraph.ts`, `src/__tests__/services/positionPipeline.test.ts`, `src/__tests__/widgets/positionLiquidityWidget.test.tsx, `src/tokens/index.ts`, `src/hooks/usePositionsPage.ts`, `src/components/positions/PositionsList.tsx`.
 - [ ] **Data shape.** `loadPortfolio` runs two sources and concatenates.
+
   ```ts
   const [classic, pro] = await Promise.allSettled([
     this.loadClassic(wallet), // the body that exists today
     this.loadPro(wallet), // fetchOpenProPools, then fetchOpenProPositions per pool, then tokens.getPrices on the mints
   ])
   ```
-  A rejected source yields `[]`, the same degrade the PnL fetch already uses. Token info for Pro mints goes through the existing `dataServices.tokens.getPrices`, for symbols. Value and fees come from the API as set in P3, so a mint the RPC cannot price still shows the right value, with a shortened mint as its symbol.
+
+  A rejected source yields `[]` for that protocol and is named in a new `failedSources: Protocol[]` on `PortfolioResult`, so the list can say which part did not load. A silent empty list is not acceptable. Token info for Pro mints goes through the existing `dataServices.tokens.getPrices`, for symbols and decimals. Value and fees come from the API as set in P3, so a mint the RPC cannot price still shows the right value, with a shortened mint as its symbol.
+
+  Classic must also stop rejecting the whole load when a token has no price, per the finding at the top of this plan. A token whose `price_info` is missing is unpriced. Its card shows `—` for value and for fees in USD, and the load still resolves. This is the one piece of the older fix plan that this plan needs, because the live box below requires classic cards to render beside Pro ones.
+
 - [ ] **The one change.** A wallet's Pro positions are on the list.
 - [ ] **Result you see.** Wallet `8dBk…BuGc` connects. Four cards, one per pool, each with a `PRO` tag beside the pair name, value, uPnL, 24h fees/TVL. The chart shows one bar per range with the marker at the active tick. Copy reads "1 range", "Active tick". Tapping the pool name opens the Pro pool on `app.meteora.ag`. Summary total includes them.
-- [ ] **Unit.** `positionPipeline.test.ts`. (1) Classic resolves, Pro rejects, result has classic positions and `hasPnLData` true. (2) Pro resolves, classic rejects, result has Pro positions. (3) Both resolve, the list is sorted by value across protocols. (4) `positionCount` counts both. (5) A Pro mint with no token info still yields a card with the API's value.
+- [ ] **Unit.** `positionPipeline.test.ts`. (1) Classic resolves, Pro rejects, result has classic positions and `hasPnLData` true. (2) Pro resolves, classic rejects, result has Pro positions. (3) Both resolve, the list is sorted by value across protocols. (4) `positionCount` counts both. (5) A Pro mint with no token info still yields a card with the API's value. (6) A classic token with no `price_info` yields a card with `—` and no rejected load. (7) A rejected Pro source sets `failedSources` to `['dlmm-pro']`.
 - [ ] **Live.** Android dev client. Connect that wallet. Pass: 4 Pro cards plus its classic cards, `PRO` tag visible, chart marker inside the bar. Then web mock, `bun run web`, `agent-browser screenshot`, `scripts/palette-check.py` clean, console has no errors. Mock gains one Pro position with three ranges, middle in range.
 - [ ] **Perf.** Metric: time from wallet connect to first card, and request count. Probe: `console.time` around `loadPortfolio` and a count in `requestJson`. Baseline on trunk with this wallet: N classic requests. Number that fails: more than `pools + 2` requests for the Pro source, or first card more than 300 ms slower than trunk on the same network.
 - [ ] **Widget.** `buildLiquidityGraph` in `liquidityGraph.ts` computes bar index from `(binId - minBinId) / totalBins`. With `unit: 'tick'` it indexes bars by position in the array, one bar per range, and places the marker at `(tickCurrentId - minTick) / (maxTick - minTick)`. Verified by the existing `positionLiquidityWidget.test.tsx` with a Pro shape fixture.
