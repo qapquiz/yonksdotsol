@@ -14,6 +14,12 @@ Evidence base. Plan written 2026-12-11 against `dev` at `74dd520`. REST shapes b
 
 #18 is P4a and #19 is P4b. Each carries an independent PASS+NOTES at its head, and each changes what you see, so neither merges before you look. Merge #18 first. #19 is stacked on it and moves to `dev` on its own when the #18 branch is deleted. After both land, P5 and P6 follow.
 
+Found while trying Surfpool, 2026-12-11. `surfpool start --network mainnet --no-deploy --ci` gives a cached local fork of mainnet. Through it the real load resolves the same 8 positions, in 1032 ms cold and 382 ms warm. It does not answer `getAsset`, so it gives no token names or prices. It is the right RPC for repeatable tests of the position load, and `live-pipeline.sh` takes its URL as the fourth argument.
+
+Trying it exposed an older bug. The token fetcher read a token's symbol from `token_info.symbol`. The RPC puts it in `content.metadata.symbol`, and `token_info` holds only decimals, supply and token program. So every symbol came back empty on every RPC. The P4a guard would then have rejected every token, on paid RPCs too. #18 fixes the read, gives a missing symbol and a missing price separate errors, and tests on the real response body.
+
+Open, and not in this plan. Names and prices for cards do not have to come from the RPC at all. The classic PnL response carries `tokenXPrice` and `tokenYPrice`, and the Pro pool route carries token symbols and decimals. One small PR could take both from Meteora's HTTP API, which would make cards complete on the fork, on the public RPC, and on any other RPC.
+
 ## Settled by running
 
 | Fork                                                | Answer                                                                                                                                                                                                                 | Evidence                                                               |
