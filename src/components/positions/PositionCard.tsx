@@ -1,5 +1,6 @@
 import { memo, useState } from 'react'
 import { View } from 'react-native'
+import type { Protocol } from '../../services/positionPipeline'
 import type { TokenInfo } from '../../tokens'
 import type { PositionViewModel } from '../../utils/positions/computePositionViewData'
 import { SegmentedControl } from '../ui/SegmentedControl'
@@ -13,6 +14,7 @@ interface PositionCardProps {
   vm: PositionViewModel
   /** Pair address of the pool; forwarded to PositionHeader for the Meteora link */
   poolAddress: string
+  protocol: Protocol
   tokenXInfo: TokenInfo | null
   tokenYInfo: TokenInfo | null
   /** Live SOL→USD price; forwarded to PositionHeader for the uPnL line */
@@ -26,7 +28,7 @@ const CHART_MODE_OPTIONS: readonly { value: ChartMode; label: string }[] = [
   { value: 'price', label: 'Price' },
 ]
 
-function PositionCardComponent({ vm, poolAddress, tokenXInfo, tokenYInfo, solUsdPrice }: PositionCardProps) {
+function PositionCardComponent({ vm, poolAddress, protocol, tokenXInfo, tokenYInfo, solUsdPrice }: PositionCardProps) {
   const [chartMode, setChartMode] = useState<ChartMode>('liquidity')
 
   if (!tokenXInfo && !tokenYInfo) {
@@ -39,6 +41,7 @@ function PositionCardComponent({ vm, poolAddress, tokenXInfo, tokenYInfo, solUsd
         tokenXInfo={tokenXInfo}
         tokenYInfo={tokenYInfo}
         poolAddress={poolAddress}
+        protocol={protocol}
         inRange={vm.inRange}
         totalValue={vm.totalValue}
         upnlValue={vm.pnlSol}

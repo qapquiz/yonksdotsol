@@ -30,6 +30,25 @@ interface WidgetButtonProps {
   muted?: boolean
 }
 
+const UNIT_LABELS = {
+  bin: {
+    plural: 'bins',
+    inRange: { hint: 'Dashed line: active bin', accessibility: 'The dashed line marks the active bin.' },
+    outOfRange: {
+      hint: 'Active bin is outside this range',
+      accessibility: 'The active bin is outside the position range.',
+    },
+  },
+  tick: {
+    plural: 'ranges',
+    inRange: { hint: 'Dashed line: active tick', accessibility: 'The dashed line marks the active tick.' },
+    outOfRange: {
+      hint: 'Active tick is outside this range',
+      accessibility: 'The active tick is outside the position range.',
+    },
+  },
+} as const
+
 function WidgetButton({ action, label, muted = false }: WidgetButtonProps): ReactElement {
   const accessibilityLabel =
     action === 'NEXT_POSITION'
@@ -98,6 +117,8 @@ export default function PositionLiquidityWidget({
     (message ? 18 : 0)
   const chartHeight = Math.max(32, Math.min(160, height - fixedChrome))
   const graph = buildLiquidityGraph(position?.liquidityShape ?? null, chartWidth, chartHeight)
+  const isTick = position?.liquidityShape?.unit === 'tick'
+  const labels = UNIT_LABELS[isTick ? 'tick' : 'bin']
   const statusColor = position?.inRange ? C.primary : C.secondary
   const pnl = position?.pnlSol
   const pnlText = pnl != null ? `${pnl >= 0 ? '+' : '-'}${Math.abs(pnl).toFixed(4)} SOL` : '—'
@@ -203,7 +224,7 @@ export default function PositionLiquidityWidget({
               >
                 <TextWidget text="LIQUIDITY SHAPE" style={{ fontSize: 10, color: C.textMuted, letterSpacing: 1 }} />
                 <TextWidget
-                  text={graph ? `${graph.totalBins} bins` : 'Unavailable'}
+                  text={graph ? `${graph.totalBins} ${labels.plural}` : 'Unavailable'}
                   style={{ fontSize: 10, color: C.textMuted }}
                 />
               </FlexWidget>
@@ -211,7 +232,9 @@ export default function PositionLiquidityWidget({
             {graph ? (
               <SvgWidget
                 svg={graph.svg}
-                accessibilityLabel={`Liquidity across ${graph.totalBins} bins. ${position.inRange ? 'The dashed line marks the active bin.' : 'The active bin is outside the position range.'}`}
+                accessibilityLabel={`Liquidity across ${graph.totalBins} ${labels.plural}. ${
+                  position.inRange ? labels.inRange.accessibility : labels.outOfRange.accessibility
+                }`}
                 style={{ width: chartWidth, height: chartHeight }}
               />
             ) : (
@@ -237,7 +260,7 @@ export default function PositionLiquidityWidget({
             )}
             {showHint && (
               <TextWidget
-                text={position.inRange ? 'Dashed line: active bin' : 'Active bin is outside this range'}
+                text={position.inRange ? labels.inRange.hint : labels.outOfRange.hint}
                 style={{ fontSize: 9, color: statusColor, marginTop: 4 }}
               />
             )}

@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { memo } from 'react'
 import { Linking, Pressable, Text, View } from 'react-native'
+import type { Protocol } from '../../services/positionPipeline'
 import type { TokenInfo } from '../../tokens'
 import { usePixelFont } from '../../hooks/useFontConfig'
 import { useThemeTokens } from '../../hooks/useThemeTokens'
@@ -13,6 +14,7 @@ interface PositionHeaderProps {
   tokenXInfo: TokenInfo | null
   tokenYInfo: TokenInfo | null
   poolAddress: string
+  protocol: Protocol
   inRange: boolean
   totalValue: string
   upnlValue: number | null
@@ -25,6 +27,7 @@ function PositionHeaderComponent({
   tokenXInfo,
   tokenYInfo,
   poolAddress,
+  protocol,
   inRange,
   totalValue,
   upnlValue,
@@ -49,20 +52,27 @@ function PositionHeaderComponent({
     <View className="flex-row justify-between items-start mb-6">
       <View className="flex-row items-center gap-3 flex-1 min-w-0">
         <TokenIcons tokenXInfo={tokenXInfo} tokenYInfo={tokenYInfo} />
-        <View className="flex-1 min-w-0">
-          <Text className="text-app-text font-sans-bold text-lg" numberOfLines={1}>
+        <View className="flex-1 min-w-0 flex-row items-center gap-2">
+          <Text className="text-app-text font-sans-bold text-lg flex-shrink" numberOfLines={1}>
             {tokenXInfo?.symbol} / {tokenYInfo?.symbol}
           </Text>
+          {protocol === 'dlmm-pro' && (
+            <View className="border border-app-primary/40 rounded-md px-1.5 py-0.5">
+              <Text className="text-app-primary text-[10px] font-sans-bold">PRO</Text>
+            </View>
+          )}
         </View>
-        <Pressable
-          className="active:opacity-70"
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="View pool on Meteora"
-          onPress={() => void Linking.openURL(meteoraPoolUrl(poolAddress))}
-        >
-          <Ionicons name="open-outline" size={14} color={tokens.textMuted} />
-        </Pressable>
+        {protocol === 'dlmm' && (
+          <Pressable
+            className="active:opacity-70"
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="View pool on Meteora"
+            onPress={() => void Linking.openURL(meteoraPoolUrl(poolAddress))}
+          >
+            <Ionicons name="open-outline" size={14} color={tokens.textMuted} />
+          </Pressable>
+        )}
       </View>
       <View className="items-end gap-1 flex-shrink-0">
         <View className={`px-2 py-1 rounded-md ${inRange ? 'bg-app-primary-dim' : 'bg-app-secondary-dim'}`}>

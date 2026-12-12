@@ -6,6 +6,8 @@ import { formatDecimalTokenAmount, formatPriceUSD, formatTokenAmount, formatUSD,
 
 export interface ChartBinData {
   binId: number
+  /** Exclusive upper tick of a Pro range; unset for classic bins */
+  upperId?: number
   positionXAmountInSOL: number
   positionYAmountInSOL: number
   price: number
@@ -170,6 +172,10 @@ function generateLiquidityShape(
   }
 }
 
+export function tickInRange(lowerTickId: number, upperTickId: number | undefined, tickCurrentId: number): boolean {
+  return upperTickId !== undefined && lowerTickId <= tickCurrentId && tickCurrentId < upperTickId
+}
+
 function generateProLiquidityShape(
   ranges: ProTickRange[],
   tickCurrentId: number,
@@ -184,12 +190,13 @@ function generateProLiquidityShape(
   const tokenYUsd = Number(unrealizedPnl.balanceTokenY.usd)
 
   const containingLiquidity = ranges.reduce((sum, range) => {
-    return range.lowerTickId <= tickCurrentId && tickCurrentId < range.upperTickId ? sum + range.liquidity : sum
+    return tickInRange(range.lowerTickId, range.upperTickId, tickCurrentId) ? sum + range.liquidity : sum
   }, 0)
 
   const binDistribution = sortedRanges.map((range): ChartBinData => {
     const bar: ChartBinData = {
       binId: range.lowerTickId,
+      upperId: range.upperTickId,
       positionXAmountInSOL: 0,
       positionYAmountInSOL: 0,
       price: range.minPrice,
