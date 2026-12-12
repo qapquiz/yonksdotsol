@@ -50,7 +50,11 @@ export async function fetchTokenFromRpc(mint: string): Promise<TokenInfo> {
   }
 
   const tokenInfo = data.result.token_info
-  const priced = requirePricedSymbol(tokenInfo, mint)
+  const priced = requirePricedSymbol(
+    data.result.content?.metadata?.symbol,
+    tokenInfo?.price_info?.price_per_token,
+    mint,
+  )
 
   return {
     mint: data.result.id,
@@ -66,22 +70,23 @@ export async function fetchTokenFromRpc(mint: string): Promise<TokenInfo> {
 interface RawAsset {
   id?: string
   token_info?: {
-    symbol: string
     supply: number
     decimals: number
     price_info: TokenInfo['price_info']
   }
-  content?: { links?: { image?: string } }
+  content?: { links?: { image?: string }; metadata?: { symbol?: string } }
 }
 
 function requirePricedSymbol(
-  tokenInfo: RawAsset['token_info'] | undefined,
+  symbol: unknown,
+  pricePerToken: unknown,
   mint: string,
 ): { symbol: string; pricePerToken: number } {
-  const symbol = tokenInfo?.symbol
-  const pricePerToken = tokenInfo?.price_info?.price_per_token
-  if (typeof symbol !== 'string' || typeof pricePerToken !== 'number' || !Number.isFinite(pricePerToken)) {
-    throw new Error(`RPC asset ${mint} has no symbol or usable price`)
+  if (typeof symbol !== 'string') {
+    throw new Error(`RPC asset ${mint} has no symbol`)
+  }
+  if (typeof pricePerToken !== 'number' || !Number.isFinite(pricePerToken)) {
+    throw new Error(`RPC asset ${mint} has no usable price`)
   }
   return { symbol, pricePerToken }
 }
@@ -90,7 +95,11 @@ function parseAsset(asset: RawAsset | null, fallbackMint: string): TokenInfo | n
   if (!asset?.token_info || !asset.content?.links?.image) return null
   let priced: { symbol: string; pricePerToken: number }
   try {
-    priced = requirePricedSymbol(asset.token_info, asset.id ?? fallbackMint)
+    priced = requirePricedSymbol(
+      asset.content.metadata?.symbol,
+      asset.token_info.price_info?.price_per_token,
+      asset.id ?? fallbackMint,
+    )
   } catch {
     return null
   }
