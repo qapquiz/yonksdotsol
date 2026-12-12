@@ -49,13 +49,20 @@ export async function fetchTokenFromRpc(mint: string): Promise<TokenInfo> {
     throw new Error(data.error.message || 'RPC error')
   }
 
+  const tokenInfo = data.result.token_info
+  const priced = requirePricedSymbol(
+    data.result.content?.metadata?.symbol,
+    tokenInfo?.price_info?.price_per_token,
+    mint,
+  )
+
   return {
     mint: data.result.id,
-    symbol: data.result.token_info.symbol,
-    supply: data.result.token_info.supply,
+    symbol: priced.symbol,
+    supply: tokenInfo.supply,
     cdn_url: data.result.content.links.image,
-    decimals: data.result.token_info.decimals,
-    price_info: data.result.token_info.price_info,
+    decimals: tokenInfo.decimals,
+    price_info: tokenInfo.price_info,
   } as TokenInfo
 }
 
@@ -63,19 +70,42 @@ export async function fetchTokenFromRpc(mint: string): Promise<TokenInfo> {
 interface RawAsset {
   id?: string
   token_info?: {
-    symbol: string
     supply: number
     decimals: number
     price_info: TokenInfo['price_info']
   }
-  content?: { links?: { image?: string } }
+  content?: { links?: { image?: string }; metadata?: { symbol?: string } }
+}
+
+function requirePricedSymbol(
+  symbol: unknown,
+  pricePerToken: unknown,
+  mint: string,
+): { symbol: string; pricePerToken: number } {
+  if (typeof symbol !== 'string') {
+    throw new Error(`RPC asset ${mint} has no symbol`)
+  }
+  if (typeof pricePerToken !== 'number' || !Number.isFinite(pricePerToken)) {
+    throw new Error(`RPC asset ${mint} has no usable price`)
+  }
+  return { symbol, pricePerToken }
 }
 
 function parseAsset(asset: RawAsset | null, fallbackMint: string): TokenInfo | null {
   if (!asset?.token_info || !asset.content?.links?.image) return null
+  let priced: { symbol: string; pricePerToken: number }
+  try {
+    priced = requirePricedSymbol(
+      asset.content.metadata?.symbol,
+      asset.token_info.price_info?.price_per_token,
+      asset.id ?? fallbackMint,
+    )
+  } catch {
+    return null
+  }
   return {
     mint: asset.id ?? fallbackMint,
-    symbol: asset.token_info.symbol,
+    symbol: priced.symbol,
     supply: asset.token_info.supply,
     cdn_url: asset.content.links.image,
     decimals: asset.token_info.decimals,

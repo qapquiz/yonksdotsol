@@ -10,8 +10,8 @@ import { CacheManager } from '../utils/cache/CacheManager'
 import { computePositionViewData, type PositionViewModel } from '../utils/positions/computePositionViewData'
 import { computePoolPnLSummary, findPositionPnL, type PoolPnLSummary } from '../utils/positions/pnlAggregation'
 import { createDataServices, type DataServices } from './data'
-import { fetchAllPositionPnL } from './dlmmApi'
-import type { PositionPnLData } from './dlmmApi'
+import { fetchAllPositionPnL, type PositionPnLData } from './dlmmApi'
+import { fetchOpenProPools, fetchOpenProPositions } from './dlmmProApi'
 
 export type { PositionViewModel } from '../utils/positions/computePositionViewData'
 export type { PoolPnLSummary } from '../utils/positions/pnlAggregation'
@@ -47,6 +47,7 @@ export interface PortfolioResult {
   poolAddresses: string[]
   /** Total position count */
   positionCount: number
+  failedSources: Protocol[]
 }
 
 export interface PipelineDeps {
@@ -61,6 +62,14 @@ export interface PipelineDeps {
 function pnlCacheKey(poolAddress: string, walletAddress: string): string {
   return `pnl:${poolAddress}:${walletAddress}`
 }
+
+interface SourceResult {
+  positions: ResolvedPosition[]
+  poolAddresses: string[]
+  pnlEntries: PositionPnLData[]
+}
+
+const EMPTY_SOURCE: SourceResult = { positions: [], poolAddresses: [], pnlEntries: [] }
 
 export class PositionPipeline {
   private readonly cache: CacheManager
@@ -79,13 +88,49 @@ export class PositionPipeline {
   }
 
   /**
-   * Load all position data for a wallet.
+   * Load all position data for a wallet across both protocols.
    *
-   * Best-effort PnL from the public DLMM Data API, independent of RPC credentials.
-   * If every pool's PnL fetch fails,
-   * positions still return with pnlSol/pnlSolPctChange = null and hasPnLData = false.
+   * Classic (RPC) and DLMM Pro (Pro API) load in parallel. A rejected source
+   * yields no positions and is named in failedSources; the other source still
+   * resolves. The load rejects outright only when nothing loaded at all.
    */
   async loadPortfolio(walletAddress: string): Promise<PortfolioResult> {
+    const [classicSettled, proSettled] = await Promise.allSettled([
+      this.loadClassic(walletAddress),
+      this.loadPro(walletAddress),
+    ])
+
+    const failedSources: Protocol[] = []
+    if (classicSettled.status === 'rejected') failedSources.push('dlmm')
+    if (proSettled.status === 'rejected') failedSources.push('dlmm-pro')
+
+    const classic = classicSettled.status === 'fulfilled' ? classicSettled.value : EMPTY_SOURCE
+    const pro = proSettled.status === 'fulfilled' ? proSettled.value : EMPTY_SOURCE
+    const positions = [...classic.positions, ...pro.positions]
+
+    if (failedSources.length > 0 && positions.length === 0) {
+      throw new Error(`Portfolio load failed: ${failedSources.join(', ')}`)
+    }
+
+    const { summary, hasPnLData } = this.computeSummary([...classic.pnlEntries, ...pro.pnlEntries], positions.length)
+    const outOfRangeCount = positions.filter((p) => !p.vm.inRange).length
+
+    return {
+      positions,
+      summary,
+      hasPnLData,
+      outOfRangeCount,
+      positionCount: positions.length,
+      poolAddresses: [...classic.poolAddresses, ...pro.poolAddresses],
+      failedSources,
+    }
+  }
+
+  invalidateWallet(walletAddress: string): void {
+    this.cache.invalidatePattern(`:${walletAddress}`)
+  }
+
+  private async loadClassic(walletAddress: string): Promise<SourceResult> {
     const positionsMap = await this.cache.getOrFetch(
       `positions:${walletAddress}`,
       () => DLMM.getAllLbPairPositionsByUser(this.connection, new PublicKey(walletAddress)),
@@ -96,14 +141,7 @@ export class PositionPipeline {
     const poolAddresses = positionsEntries.map(([addr]) => addr)
 
     if (positionsArray.length === 0) {
-      return {
-        positions: [],
-        summary: null,
-        hasPnLData: false,
-        outOfRangeCount: 0,
-        positionCount: 0,
-        poolAddresses: [],
-      }
+      return { positions: [], poolAddresses, pnlEntries: [] }
     }
 
     const mintSet = new Set<string>()
@@ -118,36 +156,81 @@ export class PositionPipeline {
       this.fetchAllPnL(poolAddresses, walletAddress),
     ])
 
-    const resolvedPositions = this.resolvePositions(positionsEntries, tokenData, pnlResults, walletAddress)
-
-    const { summary, hasPnLData } = this.computeSummary(
-      poolAddresses,
-      pnlResults,
-      walletAddress,
-      resolvedPositions.length,
-    )
-
-    const outOfRangeCount = resolvedPositions.filter((p) => !p.vm.inRange).length
+    const resolvedPositions = this.resolvePositions(positionsEntries, tokenData, pnlResults)
 
     return {
       positions: resolvedPositions,
-      summary,
-      hasPnLData,
-      outOfRangeCount,
-      positionCount: resolvedPositions.length,
       poolAddresses,
+      pnlEntries: poolAddresses.flatMap((pool) => pnlResults[pool] ?? []),
     }
   }
 
-  /**
-   * Invalidate all cached data for a wallet.
-   * Clears PnL entries from CacheManager matching the wallet suffix.
-   */
-  invalidateWallet(walletAddress: string): void {
-    this.cache.invalidatePattern(`:${walletAddress}`)
-  }
+  private async loadPro(walletAddress: string): Promise<SourceResult> {
+    const pools = await this.cache.getOrFetch(
+      `pro_pools:${walletAddress}`,
+      () => fetchOpenProPools(walletAddress),
+      CACHE_TTL.POSITIONS,
+    )
+    const poolAddresses = pools.map((pool) => pool.poolAddress)
+    if (poolAddresses.length === 0) {
+      return { positions: [], poolAddresses, pnlEntries: [] }
+    }
 
-  // ─── Private helpers ───────────────────────────────────────────────
+    const positionLists = await Promise.all(
+      pools.map((pool) =>
+        this.cache.getOrFetch(
+          `pro_positions:${pool.poolAddress}:${walletAddress}`,
+          () => fetchOpenProPositions(walletAddress, pool.poolAddress),
+          CACHE_TTL.POSITIONS,
+        ),
+      ),
+    )
+    const proPositions = positionLists.flat()
+
+    const mintSet = new Set<string>()
+    for (const position of proPositions) {
+      mintSet.add(position.tokenX)
+      mintSet.add(position.tokenY)
+    }
+    const tokenData = await this.dataServices.tokens.getPrices(Array.from(mintSet))
+
+    const resolvedPositions: ResolvedPosition[] = []
+    const pnlEntries: PositionPnLData[] = []
+    for (let poolIdx = 0; poolIdx < pools.length; poolIdx++) {
+      const pool = pools[poolIdx]
+      for (const position of positionLists[poolIdx]) {
+        const tokenXInfo = tokenData.get(position.tokenX) ?? null
+        const tokenYInfo = tokenData.get(position.tokenY) ?? null
+
+        const vm = computePositionViewData({
+          protocol: 'dlmm-pro',
+          positionAddress: position.positionAddress,
+          poolAddress: pool.poolAddress,
+          tokenXInfo,
+          tokenYInfo,
+          ranges: position.currentRanges,
+          tickCurrentId: pool.tickCurrentId,
+          poolPrice: pool.poolPrice,
+          pnlData: position.pnl,
+        })
+
+        resolvedPositions.push({
+          id: position.positionAddress,
+          protocol: 'dlmm-pro',
+          positionAddress: position.positionAddress,
+          poolAddress: pool.poolAddress,
+          tokenXMint: position.tokenX,
+          tokenYMint: position.tokenY,
+          tokenXInfo,
+          tokenYInfo,
+          vm,
+        })
+        pnlEntries.push(position.pnl)
+      }
+    }
+
+    return { positions: resolvedPositions, poolAddresses, pnlEntries }
+  }
 
   private async fetchAllPnL(
     poolAddresses: string[],
@@ -175,7 +258,6 @@ export class PositionPipeline {
     positionsEntries: [string, PositionInfo][],
     tokenData: Map<string, TokenInfo>,
     pnlResults: Record<string, PositionPnLData[]>,
-    walletAddress: string,
   ): ResolvedPosition[] {
     const result: ResolvedPosition[] = []
 
@@ -223,22 +305,14 @@ export class PositionPipeline {
   }
 
   private computeSummary(
-    poolAddresses: string[],
-    pnlResults: Record<string, PositionPnLData[]>,
-    walletAddress: string,
+    pnlEntries: PositionPnLData[],
     positionCount: number,
   ): { summary: PortfolioSummaryData | null; hasPnLData: boolean } {
-    if (poolAddresses.length === 0) {
+    if (pnlEntries.length === 0) {
       return { summary: null, hasPnLData: false }
     }
 
-    const allPositions = poolAddresses.flatMap((pool) => pnlResults[pool] ?? [])
-
-    if (allPositions.length === 0) {
-      return { summary: null, hasPnLData: false }
-    }
-
-    const aggregated = computePoolPnLSummary(allPositions)
+    const aggregated = computePoolPnLSummary(pnlEntries)
     return {
       summary: {
         ...aggregated,

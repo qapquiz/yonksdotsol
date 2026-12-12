@@ -1,6 +1,6 @@
 import { LegendList } from '@legendapp/list/react-native'
 import { useCallback, useMemo } from 'react'
-import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import EmptyState from './EmptyState'
 import LastUpdatedStamp from './LastUpdatedStamp'
 import PortfolioSummary from './PortfolioSummary'
@@ -9,18 +9,19 @@ import PositionCard from './PositionCard'
 import PositionCardSkeleton from './PositionCardSkeleton'
 import PositionsErrorState from './PositionsErrorState'
 import { useThemeTokens } from '../../hooks/useThemeTokens'
-import type { ResolvedPosition, PortfolioSummaryData } from '../../hooks/usePositionsPage'
+import type { Protocol, ResolvedPosition, PortfolioSummaryData } from '../../hooks/usePositionsPage'
 
 interface PositionsListProps {
   positions: ResolvedPosition[]
   summary: PortfolioSummaryData | null
   hasPnLData: boolean
   outOfRangeCount: number
+  failedSources: Protocol[]
   positionCount: number
   loading: boolean
   /** True when the portfolio load failed with nothing on screen — shows the retry UI */
   loadError: boolean
-  tokenDataReady: boolean
+  loadSettled: boolean
   /** Live SOL→USD price for the SOL/USD display toggle */
   solUsdPrice: number | null
   /** Epoch ms of the last successful load; null hides the freshness stamp — and it's
@@ -37,9 +38,10 @@ export default function PositionsList({
   hasPnLData,
   outOfRangeCount,
   positionCount,
+  failedSources,
   loading,
   loadError,
-  tokenDataReady,
+  loadSettled,
   solUsdPrice,
   lastUpdatedAt,
   walletReady,
@@ -66,6 +68,12 @@ export default function PositionsList({
     [solUsdPrice],
   )
 
+  const failedSourcesLine = useMemo(() => {
+    if (failedSources.length === 0) return null
+    if (failedSources.length === 2) return 'Some positions could not load.'
+    return failedSources[0] === 'dlmm-pro' ? 'DLMM Pro positions could not load.' : 'DLMM positions could not load.'
+  }, [failedSources])
+
   const listHeader = useMemo(
     () => (
       <>
@@ -86,12 +94,33 @@ export default function PositionsList({
             </Text>
           </View>
         )}
+        {failedSourcesLine && (
+          <View className="flex-row items-center gap-2 mb-4 px-1">
+            <View className="w-4 h-4 rounded-full bg-app-negative-dim items-center justify-center">
+              <Text className="text-app-negative-dim-text text-[10px] font-sans-bold">!</Text>
+            </View>
+            <Text className="text-app-negative text-xs font-sans-bold">{failedSourcesLine}</Text>
+            <Pressable onPress={refresh} hitSlop={4} className="active:opacity-70">
+              <Text className="text-app-primary text-xs font-sans-bold">Retry</Text>
+            </Pressable>
+          </View>
+        )}
       </>
     ),
-    [summary, hasPnLData, positionCount, outOfRangeCount, solUsdPrice, lastUpdatedAt, loading, refresh],
+    [
+      summary,
+      hasPnLData,
+      positionCount,
+      outOfRangeCount,
+      failedSourcesLine,
+      solUsdPrice,
+      lastUpdatedAt,
+      loading,
+      refresh,
+    ],
   )
 
-  const showSkeleton = !walletReady || !tokenDataReady || (positions.length === 0 && loading)
+  const showSkeleton = !walletReady || !loadSettled || (positions.length === 0 && loading)
   const showEmpty = walletReady && !loading && positions.length === 0
 
   const handleRetry = useCallback(() => refresh(), [refresh])

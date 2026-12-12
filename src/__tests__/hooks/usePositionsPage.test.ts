@@ -78,4 +78,33 @@ describe('usePositionsPage load failures', () => {
     expect(result.current.loadError).toBe(false)
     expect(result.current.lastUpdatedAt).not.toBeNull()
   })
+
+  it('lifts loadSettled on settle and exposes failedSources when a position load resolves with null token infos', async () => {
+    loadPortfolio.mockResolvedValue({
+      ...emptyResult,
+      positions: [
+        {
+          id: 'pos-1',
+          protocol: 'dlmm',
+          positionAddress: 'pos-1',
+          poolAddress: 'pool1',
+          tokenXMint: 'mint-x',
+          tokenYMint: 'mint-y',
+          tokenXInfo: null,
+          tokenYInfo: null,
+          vm: {},
+        },
+      ],
+      positionCount: 1,
+      failedSources: ['dlmm-pro'],
+    })
+
+    const { result } = renderHook(() => usePositionsPage('Wall3t', true))
+
+    await waitFor(() => {
+      expect(result.current.loadSettled).toBe(true)
+    })
+    expect(result.current.loading).toBe(false)
+    expect(result.current.failedSources).toEqual(['dlmm-pro'])
+  })
 })

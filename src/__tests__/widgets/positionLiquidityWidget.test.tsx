@@ -131,6 +131,7 @@ function portfolio(addresses = ['position-A', 'position-B', 'position-C']): Port
     outOfRangeCount: 0,
     poolAddresses: ['pool'],
     positionCount: addresses.length,
+    failedSources: [],
   }
 }
 

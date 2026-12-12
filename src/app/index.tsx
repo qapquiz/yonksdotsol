@@ -32,10 +32,10 @@ export default function App() {
   // has resolved (or timed out) and token info is ready, so real content or the
   // empty state is on screen. Safe to call repeatedly; only the first call counts.
   useEffect(() => {
-    if (pageData.walletReady && pageData.tokenDataReady) {
+    if (pageData.walletReady && pageData.loadSettled) {
       markInteractive()
     }
-  }, [pageData.walletReady, pageData.tokenDataReady, markInteractive])
+  }, [pageData.walletReady, pageData.loadSettled, markInteractive])
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: tokens.bg }}>
@@ -115,10 +115,11 @@ export default function App() {
             summary={pageData.summary}
             hasPnLData={pageData.hasPnLData}
             outOfRangeCount={pageData.outOfRangeCount}
+            failedSources={pageData.failedSources}
             positionCount={pageData.positionCount}
             loading={pageData.loading}
             loadError={pageData.loadError}
-            tokenDataReady={pageData.tokenDataReady}
+            loadSettled={pageData.loadSettled}
             solUsdPrice={pageData.solUsdPrice}
             lastUpdatedAt={pageData.lastUpdatedAt}
             walletReady={pageData.walletReady}
